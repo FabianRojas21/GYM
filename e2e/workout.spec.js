@@ -336,7 +336,11 @@ test('mantiene abierto el ejercicio de rutina que se está ajustando',async({pag
   await expect(first).toHaveAttribute('open','');
   await expect(second).not.toHaveAttribute('open','');
 
+<<<<<<< HEAD
   await second.locator('summary.routine-editor-summary').click();
+=======
+  await second.locator('summary').click();
+>>>>>>> 82f1fce (fix: conserva abierto el ejercicio al editar rutina)
   await expect(second).toHaveAttribute('open','');
   await expect(first).not.toHaveAttribute('open','');
   await page.locator('[data-it="inc"][data-i="1"]').fill('5');
