@@ -40,7 +40,9 @@ test('el catálogo de la app se carga antes del motor y conserva sus datos bási
   const index=fs.readFileSync('./index.html','utf8');
   const serviceWorker=fs.readFileSync('./sw.js','utf8');
   assert.ok(index.indexOf('catalog.js?v=__BUILD_ID__')<index.indexOf('engine.js?v=__BUILD_ID__'));
+  assert.ok(index.indexOf('csv.js?v=__BUILD_ID__')<index.indexOf('app.js?v=__BUILD_ID__'));
   assert.match(serviceWorker,/catalog\.js\?v=__BUILD_ID__/);
+  assert.match(serviceWorker,/csv\.js\?v=__BUILD_ID__/);
   assert.equal(catalog.LIB.length,14);
   assert.equal(catalog.LIB[0].name,'Press banca');
   assert.equal(catalog.MUSCLES.chestMid,'Pecho medio');
@@ -632,16 +634,25 @@ test('normaliza tipos de CSV sin cambiar tipos válidos ni producir tipos invál
   assert.equal(csvSetType('rest-pause'),'restpause');
 });
 
-test('la importación CSV conserva duración explícita de cero y usa 60 solo si falta', () => {
+test('la importación CSV conserva duración explícita de cero y usa 60 si falta', () => {
   const source=fs.readFileSync('./app.js','utf8');
-  const helper=source.match(/function csvDurationMinutes\(durations,date\)\{[\s\S]*?\n\}/);
+  const helper=source.match(/function ownCsvSessions\(records\)\{[\s\S]*?\n\}/);
   assert.ok(helper);
-  const context={Object};
-  vm.runInNewContext(helper[0]+';globalThis.durationForCsvTest=csvDurationMinutes;',context);
-  assert.equal(context.durationForCsvTest({'2026-01-01':0},'2026-01-01'),0);
-  assert.equal(context.durationForCsvTest({'2026-01-01':35},'2026-01-01'),35);
-  assert.equal(context.durationForCsvTest({},'2026-01-01'),60);
-  assert.match(source,/var durationMinutes=csvDurationMinutes\(durations,date\)/);
+  const context={
+    Object,Date,KG_PER_LB:0.45359237,
+    num:value=>value===null||value===undefined||String(value).trim()===''?null:Number(value),
+    validDate:value=>/^\d{4}-\d{2}-\d{2}$/.test(value),
+    validWeight:value=>Number.isFinite(value)&&value>=0&&value<=1000,
+    validReps:value=>Number.isFinite(value)&&value>0&&value<=500,
+    csvSetType:value=>value||'normal'
+  };
+  vm.runInNewContext(helper[0]+';globalThis.ownCsvSessionsForTest=ownCsvSessions;',context);
+  const parsed=context.ownCsvSessionsForTest([
+    {date:'2026-01-01',exercise:'Press',weight:'20',reps:'8',duration_min:'0'},
+    {date:'2026-01-02',exercise:'Press',weight:'20',reps:'8',duration_min:'35'},
+    {date:'2026-01-03',exercise:'Press',weight:'20',reps:'8'}
+  ]);
+  assert.deepEqual(Array.from(parsed.sessions,duration=>duration.durationMs),[0,2100000,3600000]);
 });
 
 test('parsea números completos con coma decimal y rechaza texto agregado', () => {
@@ -843,7 +854,7 @@ test('calcula peso corporal ponderado por ejercicio', () => {
 
 test('CSV unilateral mantiene su estado y las tendencias agrupan músculos', () => {
   const source=fs.readFileSync('./app.js','utf8');
-  assert.match(source,/unilateral:!!exercise\.unilateral \|\| SobrecargaEngine\.isUnilateralEntry\(\{sets:sets\}\)/);
+  assert.match(source,/unilateral:!!exercise\.unilateral\|\|!!sourceEntry\.unilateral\|\|SobrecargaEngine\.isUnilateralEntry\(sourceEntry\)/);
   assert.match(source,/groupFactors\(muscleAssignments/);
   assert.match(source,/comparableWeekRange\(today,weekIndex\)/);
   assert.match(source,/indirectLabel\*0\.5/);
@@ -1594,7 +1605,7 @@ test('el selector de unidad convierte valores de entrada a kg sin reescribir dat
   assert.equal(context.weightTextForTest(60),'132,28 lb');
   assert.ok(Math.abs(context.volumeInCurrentUnitForTest(100)-220.462262185)<1e-9);
   assert.match(settings,/data-setting="weightUnit"/);
-  assert.match(source,/peso_lb\|\|r\.weight_lb/);
+  assert.match(source,/record\.peso_lb\|\|record\.weight_lb/);
 });
 
 test('la sincronización finaliza con error si Firebase deja una escritura pendiente', async () => {

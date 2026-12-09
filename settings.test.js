@@ -96,10 +96,21 @@ test('goals and account pages keep their existing controls and status',()=>{
   assert.match(html,/data-act="cloud-signout"/);
 });
 
-test('data page keeps backup actions, demo controls, and pending import confirmation',()=>{
+test('data page offers Sobrecarga and Lyfta CSV formats and import preview',()=>{
   const html=renderSettings('data',{
     sessions:[{demo:true}],
     confirm:'wipe',
+    csvImportFormat:'lyfta',
+    csvExportFormat:'lyfta',
+    pendingCsvImport:{
+      source:'lyfta',
+      sessions:[{},{}],
+      setCount:12,
+      newExerciseCount:3,
+      duplicateCount:1,
+      skippedRows:2,
+      unmappedTypes:{}
+    },
     pendingImport:{
       profile:{exercises:{a:{},b:{}},routines:{r:{}}},
       sessions:[{id:'one'}]
@@ -108,6 +119,14 @@ test('data page keeps backup actions, demo controls, and pending import confirma
   assert.match(html,/Estado del respaldo/);
   assert.match(html,/data-act="auto-restore"/);
   assert.match(html,/data-act="export-csv"/);
+  assert.match(html,/data-csv-import-format/);
+  assert.match(html,/data-csv-import-unit/);
+  assert.match(html,/data-csv-export-format/);
+  assert.match(html,/data-csv-export-unit/);
+  assert.match(html,/Vista previa · Lyfta/);
+  assert.match(html,/2 entrenos nuevos, 12 series y 3 ejercicios nuevos/);
+  assert.match(html,/data-act="csv-import-confirm"/);
+  assert.match(html,/data-act="csv-import-cancel"/);
   assert.match(html,/data-act="demo-clear"/);
   assert.match(html,/data-act="wipe-ok"/);
   assert.match(html,/El respaldo contiene 2 ejercicios, 1 rutinas y 1 entrenos/);

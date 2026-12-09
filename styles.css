@@ -546,6 +546,8 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
 .history-actions{align-items:stretch}
 .settings-data-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .settings-data-actions .btn{min-width:0;min-height:44px;padding:8px 10px;line-height:1.2;white-space:normal}
+.csv-transfer-card .btn{align-self:flex-start;min-height:44px}
+.csv-import-preview{overflow-wrap:anywhere}
 .settings-category-list{gap:10px}
 .settings-category-card{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
 .settings-category-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:8px;background:color-mix(in srgb,var(--accent) 15%,var(--surface));color:var(--accent);font-size:22px}
@@ -737,6 +739,7 @@ nav.tabs .in{min-height:66px}
   .history-actions .btn{min-width:0;min-height:48px;padding:8px;line-height:1.2;white-space:normal}
   .settings-data-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
   .settings-data-actions .btn{font-size:14px}
+  .csv-transfer-card .btn{width:100%}
   .summary-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.summary-stats>div{padding:8px}
   .summary-stats strong{font-size:20px}.summary-stats span{line-height:1.15}
   nav.tabs{min-height:78px}nav.tabs .in{min-height:74px}.tab{min-height:72px}
@@ -1334,11 +1337,11 @@ body{background:radial-gradient(ellipse at 50% -18%,color-mix(in srgb,var(--acce
   .workout-screen .workout-card{gap:11px;border-radius:13px;box-shadow:none}
   .workout-screen .workout-card:focus-within{box-shadow:0 5px 16px rgba(0,0,0,.12)}
   .workout-screen .workout-card::before{width:3px}
-  .workout-card-head{padding-bottom:0    .workout-screen>.workout-card{margin-block:0}
-    .workout-screen>.workout-card.is-collapsed + .workout-card{margin-top:-4px}
-    .workout-screen>.workout-card:not(.is-collapsed) + .workout-card{margin-top:2px}
-    .workout-screen .workout-card.is-collapsed + .workout-card:not(.is-collapsed){margin-top:6px}
-  }
+  .workout-card-head{padding-bottom:0}
+  .workout-screen>.workout-card{margin-block:0}
+  .workout-screen>.workout-card.is-collapsed + .workout-card{margin-top:-4px}
+  .workout-screen>.workout-card:not(.is-collapsed) + .workout-card{margin-top:2px}
+  .workout-screen .workout-card.is-collapsed + .workout-card:not(.is-collapsed){margin-top:6px}
   .workout-card-toggle{min-height:42px}
   .workout-card-name{font-size:19px}
   .workout-muscle-summary{font-size:10px}

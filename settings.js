@@ -63,13 +63,51 @@
       helpers.backupStatusHtml()+'<div class="row settings-data-actions">'+
       '<button class="btn ghost sm" data-act="auto-restore"'+(helpers.hasAutoBackup()?'':' disabled')+'>Restaurar última copia automática</button>'+
       '<button class="btn ghost sm" data-act="export">Descargar respaldo</button><button class="btn ghost sm" data-act="import">Restaurar respaldo</button>'+
-      '<button class="btn ghost sm" data-act="export-csv">Exportar CSV</button><button class="btn ghost sm" data-act="import-csv">Importar CSV</button>'+
       '<button class="btn ghost sm" data-act="import-routine">Importar rutina</button>'+
       (hasDemo?'<button class="btn ghost sm" data-act="demo-clear">Quitar datos de ejemplo</button>':'<button class="btn ghost sm" data-act="demo-load">Cargar datos de ejemplo</button>')+
       (state.confirm==='wipe'?'<button class="btn danger sm" data-act="wipe-ok">Confirmar: borrar todo</button>':'<button class="btn danger sm" data-act="wipe">Borrar todo</button>')+
       '</div><input id="backup-file" type="file" accept="application/json,.json" hidden><input id="csv-file" type="file" accept="text/csv,.csv" hidden><input id="routine-file" type="file" accept="application/json,.json" hidden>'+
       (state.pendingImport?'<div class="restore-confirm"><p class="small">El respaldo contiene '+Object.keys(state.pendingImport.profile.exercises).length+' ejercicios, '+Object.keys(state.pendingImport.profile.routines).length+' rutinas y '+state.pendingImport.sessions.length+' entrenos. Se combinará con los datos actuales: no se borrarán entrenos existentes y, si un ID ya existe, se conservará la versión actual.</p><div class="row"><button class="btn sm" data-act="import-confirm">Combinar respaldo</button><button class="btn ghost sm" data-act="import-cancel">Cancelar</button></div></div>':'')+
       '</section>';
+    var csvImportFormat=state.csvImportFormat==='lyfta'?'lyfta':'sobrecarga';
+    var csvExportFormat=state.csvExportFormat==='lyfta'?'lyfta':'sobrecarga';
+    var importUnit=state.csvImportUnit==='lb'?'lb':(state.csvImportUnit==='kg'?'kg':settings.weightUnit);
+    var exportUnit=state.csvExportUnit==='lb'?'lb':(state.csvExportUnit==='kg'?'kg':settings.weightUnit);
+    var formatOptions=function(selected){
+      return '<option value="sobrecarga"'+(selected==='sobrecarga'?' selected':'')+'>Sobrecarga</option><option value="lyfta"'+(selected==='lyfta'?' selected':'')+'>Lyfta</option>';
+    };
+    var unitOptions=function(selected){
+      return '<option value="kg"'+(selected==='kg'?' selected':'')+'>Kilogramos (kg)</option><option value="lb"'+(selected==='lb'?' selected':'')+'>Libras (lb)</option>';
+    };
+    var lyftaImportUnit=csvImportFormat==='lyfta'
+      ? '<label class="field"><span class="lab">Unidad de peso del archivo de Lyfta</span><select class="txt" data-csv-import-unit>'+unitOptions(importUnit)+'</select></label><p class="small muted">Se importan fecha, duración, ejercicios, series, peso, reps y lados. Lyfta no incluye RIR/RPE en este archivo; distancia y tiempo no se importan.</p>'
+      : '';
+    var lyftaExportUnit=csvExportFormat==='lyfta'
+      ? '<label class="field"><span class="lab">Unidad de peso para Lyfta</span><select class="txt" data-csv-export-unit>'+unitOptions(exportUnit)+'</select></label><p class="small muted">El archivo usa las columnas del CSV exportado por Lyfta, pero su ayuda oficial no confirma que acepte ese formato para reimportarlo. No incluye RIR/RPE porque el formato no ofrece esos campos.</p>'
+      : '';
+    var csvPreview='';
+    if(state.pendingCsvImport){
+      var pending=state.pendingCsvImport;
+      var duplicateText=pending.duplicateCount?' '+pending.duplicateCount+' ya estaban importadas y se omitirán.':'';
+      var skippedText=pending.skippedRows?' '+pending.skippedRows+' filas inválidas o no compatibles se omitieron.':'';
+      var unmappedTypes=Object.keys(pending.unmappedTypes||{});
+      var typeWarning=unmappedTypes.length?' Los tipos no reconocidos ('+unmappedTypes.map(helpers.esc).join(', ')+') se importarán como series normales.':'';
+      var approximatedTypes=Object.keys(pending.approximatedTypes||{});
+      var approximationWarning=approximatedTypes.length?' '+approximatedTypes.join(' y ')+' se importarán como series normales porque Sobrecarga no tiene esos tipos.':'';
+      csvPreview='<div class="restore-confirm csv-import-preview"><p class="small"><strong>Vista previa · '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga')+'</strong><br>'+
+        pending.sessions.length+' entrenos nuevos, '+pending.setCount+' series y '+pending.newExerciseCount+' ejercicios nuevos.'+
+        duplicateText+skippedText+typeWarning+approximationWarning+'</p><div class="row"><button class="btn sm" data-act="csv-import-confirm"'+(pending.sessions.length?'':' disabled')+'>Combinar entrenos</button><button class="btn ghost sm" data-act="csv-import-cancel">Cancelar</button></div></div>';
+    }
+    dataHtml+='<section class="card csv-transfer-card"><p class="sec-title">Importar entrenamientos CSV</p>'+
+      '<p class="small muted">Elige de qué app viene el archivo. La importación combina datos y no borra entrenos existentes.</p>'+
+      '<label class="field"><span class="lab">App de origen</span><select class="txt" data-csv-import-format>'+formatOptions(csvImportFormat)+'</select></label>'+
+      lyftaImportUnit+
+      '<button class="btn ghost" data-act="import-csv">Seleccionar CSV para importar</button>'+csvPreview+'</section>'+
+      '<section class="card csv-transfer-card"><p class="sec-title">Exportar entrenamientos CSV</p>'+
+      '<p class="small muted">Elige el formato que quieres descargar.</p>'+
+      '<label class="field"><span class="lab">App de destino</span><select class="txt" data-csv-export-format>'+formatOptions(csvExportFormat)+'</select></label>'+
+      lyftaExportUnit+
+      '<button class="btn ghost" data-act="export-csv">Descargar CSV</button></section>';
     var categories=[
       {id:'training',title:'Entrenamiento',description:'Unidades · objetivo · RIR/RPE',icon:'↗'},
       {id:'rest',title:'Descanso y recordatorios',description:'Temporizadores · aviso de entrenamiento',icon:'◷'},

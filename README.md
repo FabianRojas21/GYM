@@ -17,6 +17,7 @@ App de gimnasio para PC y móvil.
 - `catalog.js`: catálogo sugerido y etiquetas de ejercicios, músculos, equipo y medidas.
 - `engine.js`: reglas de progresión, músculos y secuencia de programas.
 - `backup.js`: migración y serialización de respaldos.
+- `csv.js`: lectura y generación de CSV de Sobrecarga y Lyfta.
 - `store.js`: operaciones de persistencia y reconciliación de datos de Firebase.
 - `sw.js` y los iconos PNG: instalación offline como PWA.
 - `engine.test.js`, `demo.test.js`, `history.test.js`, `profile.test.js`, `settings.test.js`, `library.test.js`, `routine-views.test.js` y `exercise-list.test.js`: pruebas del motor y módulos de interfaz.
@@ -200,6 +201,24 @@ compatibilidad con entrenamientos, respaldos, rutinas y sincronización; cambiar
 la unidad solo modifica la presentación y la conversión de las nuevas entradas.
 El CSV exportado conserva la columna `peso_kg`; al importar, se aceptan también
 las columnas explícitas `peso_lb` y `weight_lb`, que se convierten a kg.
+
+En **Ajustes → Datos y respaldos** puedes seleccionar el formato de origen al
+importar CSV y el formato de destino al exportar: Sobrecarga o Lyfta. La
+importación de Lyfta conserva las sesiones por fecha y hora, los nombres de
+rutina, los ejercicios, el peso, las repeticiones, la duración, las
+aproximaciones, back-off, drop sets y las rondas izquierda/derecha. Antes de
+combinar muestra una vista previa con sesiones, series, ejercicios nuevos,
+filas omitidas y duplicados. Si los pesos del archivo de Lyfta están en libras,
+selecciona `lb`; la app los convierte a kg internamente. Lyfta no incluye
+RIR/RPE en su CSV; `FAILURE_SET` y `PARTIAL_REPS_SET` se importan como series
+normales porque Sobrecarga no tiene esos tipos. Las columnas de distancia y
+tiempo tampoco se importan. El CSV de Sobrecarga incluye identificadores y
+horas de inicio para conservar entrenamientos distintos del mismo día al
+volver a importarlo. Otros formatos de aplicaciones todavía no están
+soportados. La exportación Lyfta reproduce las columnas del archivo que nos
+compartiste; la [ayuda oficial de Lyfta](https://support.lyfta.app/en/article/import-from-another-app)
+documenta la importación de CSV de Hevy, Strong y JEFIT, pero no confirma que
+Lyfta permita reimportar un CSV con su propio formato.
 
 En **Ajustes → Perfiles de discos reutilizables** puedes crear hasta veinte
 listas de discos compartibles y asignarlas a varios equipos. Si editas el perfil,

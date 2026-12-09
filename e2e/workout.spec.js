@@ -162,8 +162,19 @@ test('inicia con ejercicios compactos y avanza al siguiente bloque',async({page}
 
   await expect(page.locator('.workout-card[data-ei="0"]')).toHaveClass(/is-collapsed/);
   await expect(page.locator('.workout-card[data-ei="1"]')).toHaveClass(/is-collapsed/);
+  const secondCard=page.locator('.workout-card[data-ei="1"]');
+  const mobileSpacing=await page.evaluate(()=>{
+    const first=document.querySelector('.workout-card[data-ei="0"]');
+    const second=document.querySelector('.workout-card[data-ei="1"]');
+    return {
+      headPadding:getComputedStyle(first.querySelector('.workout-card-head')).paddingBottom,
+      collapsedGap:getComputedStyle(second).marginTop
+    };
+  });
+  expect(mobileSpacing).toEqual({headPadding:'0px',collapsedGap:'-4px'});
   await page.locator('.workout-card[data-ei="0"] .workout-card-toggle').click();
   await expect(page.locator('.workout-card[data-ei="0"]')).not.toHaveClass(/is-collapsed/);
+  await expect.poll(()=>secondCard.evaluate(element=>getComputedStyle(element).marginTop)).toBe('2px');
 
   const firstSet=page.locator('.workout-card[data-ei="0"] .set[data-ri="0"]');
   await firstSet.locator('[data-f="w"]').fill('40');
@@ -177,6 +188,7 @@ test('inicia con ejercicios compactos y avanza al siguiente bloque',async({page}
   }
   await expect(page.locator('.workout-card[data-ei="0"]')).toHaveClass(/is-collapsed/);
   await expect(page.locator('.workout-card[data-ei="1"]')).not.toHaveClass(/is-collapsed/);
+  await expect.poll(()=>secondCard.evaluate(element=>getComputedStyle(element).marginTop)).toBe('6px');
 });
 
 test('mantiene la pantalla activa o comunica la limitación del navegador',async({page})=>{
@@ -339,6 +351,56 @@ test('navega por las categorías de Ajustes y vuelve al menú',async({page})=>{
   await expect(page.locator('[data-setting="reminderEnabled"]')).toBeVisible();
   await page.locator('[data-act="settings-home"]').click();
   await expect(page.locator('.settings-category-card')).toHaveCount(6);
+});
+
+test('importa Lyfta con vista previa y mantiene sesiones y rondas por lado',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.tab[data-tab="ajustes"]').click();
+  await page.locator('[data-act="settings-section"][data-section="data"]').click();
+  await page.locator('[data-csv-import-format]').selectOption('lyfta');
+  const csv=[
+    'Title,Date,Duration,Exercise,Superset id,Weight,Reps,Distance,Time,Set Type',
+    'Lyfta Pierna,2026-12-08 18:25:15,01:12:20,Prensa,,90.000,9,,,NORMAL_SET',
+    'Lyfta Pierna,2026-12-08 18:25:15,01:12:20,"Extensión, unilateral",,14.700,10,,,LEFT_SET',
+    'Lyfta Pierna,2026-12-08 18:25:15,01:12:20,"Extensión, unilateral",,14.700,10,,,RIGHT_SET',
+    'Lyfta Pierna,2026-12-08 18:25:15,01:12:20,Prensa,,70.300,4,,,WARMUP_SET',
+    'Lyfta Torso,2026-12-08 20:00:00,00:45:00,Press,,44.000,8,,,BACK_OFF_SET',
+    'Lyfta Torso,fecha inválida,00:45:00,Press,,44.000,8,,,NORMAL_SET'
+  ].join('\n');
+  await page.locator('#csv-file').setInputFiles({
+    name:'lyfta.csv',
+    mimeType:'text/csv',
+    buffer:Buffer.from(csv)
+  });
+  await expect(page.locator('.csv-import-preview')).toContainText('2 entrenos nuevos, 5 series y 3 ejercicios nuevos');
+  await expect(page.locator('.csv-import-preview')).toContainText('1 filas inválidas');
+  await page.locator('[data-act="csv-import-confirm"]').click();
+  await expect(page.locator('.toast')).toContainText('2 entrenos importados desde Lyfta');
+  await page.locator('.tab[data-tab="historial"]').click();
+  await expect(page.locator('.history-session-card')).toHaveCount(2);
+  await expect(page.locator('.history-session-card').first()).toContainText('Lyfta Torso');
+  await page.locator('.history-session-card').first().locator('summary').click();
+  await expect(page.locator('.history-session-card').first()).toContainText('Back-off');
+  await page.locator('.tab[data-tab="ajustes"]').click();
+  await page.locator('[data-act="settings-section"][data-section="data"]').click();
+  await page.locator('[data-csv-export-format]').selectOption('lyfta');
+  await expect(page.locator('[data-csv-export-unit]')).toBeVisible();
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Descargar CSV'}).click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^sobrecarga-para-lyfta-/);
+
+  await page.locator('#csv-file').setInputFiles({
+    name:'lyfta.csv',
+    mimeType:'text/csv',
+    buffer:Buffer.from(csv)
+  });
+  await expect(page.locator('.csv-import-preview')).toContainText('0 entrenos nuevos');
+  await expect(page.locator('.csv-import-preview')).toContainText('2 ya estaban importadas');
+  await expect(page.locator('[data-act="csv-import-confirm"]')).toBeDisabled();
 });
 
 test('persiste el tema elegido en Ajustes',async({page})=>{

@@ -8,6 +8,7 @@ var Settings = SobrecargaSettings;
 var Library = SobrecargaLibrary;
 var RoutineViews = SobrecargaRoutineViews;
 var ExerciseList = SobrecargaExerciseList;
+var Csv = SobrecargaCsv;
 
 /* ---------- utilidades ---------- */
 var $ = function(s, el){ return (el||document).querySelector(s); };
@@ -440,7 +441,9 @@ var S = {
   profile:defaultProfile(), sessions:[], draft:loadDraft(),
   tab:'hoy', picker:false, pkMode:'day', openEx:null, openCfg:null, confirm:null, justSaved:null, redit:null,
   librarySection:'programas', libraryQuery:'', selectedProgram:null, selectedRoutine:null, pedit:null, profileSection:'resumen', settingsSection:'home', exerciseSort:'recent', measurementForm:false, collapsedEntries:new Set(), substitutionFilters:{},screenAwake:false,
-  restEndsAt:loadRestEnd(), restOwner:loadRestOwner(), pendingImport:null, pendingRoutine:null, sessionEdit:null, finishSaving:false, goalNew:false, progressMetric:'estimated', anomalySignature:'', pendingSubstitution:null, simpleWorkoutMode:false, loadingCalc:null
+  restEndsAt:loadRestEnd(), restOwner:loadRestOwner(), pendingImport:null, pendingCsvImport:null,
+  csvImportFormat:'sobrecarga', csvExportFormat:'sobrecarga',
+  pendingRoutine:null, sessionEdit:null, finishSaving:false, goalNew:false, progressMetric:'estimated', anomalySignature:'', pendingSubstitution:null, simpleWorkoutMode:false, loadingCalc:null
 };
 S.collapsedEntries=new Set(S.draft.collapsedEntryIds || []);
 var screenWakeLock=null;
@@ -478,6 +481,7 @@ function setStorageScope(userId){
   S.pedit=null;
   S.sessionEdit=null;
   S.pendingImport=null;
+  S.pendingCsvImport=null;
   S.pendingRoutine=null;
   S.loadingCalc=null;
   S.justSaved=null;
@@ -1502,39 +1506,34 @@ function csvCell(value){
   var text = value === null || value === undefined ? '' : String(value);
   return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
 }
-function downloadSessionsCsv(){
-  var rows = [['fecha','ejercicio','tipo','peso_kg','repeticiones','esfuerzo','serie','duracion_min','lado','ronda']];
-  S.sessions.slice().sort(function(a,b){ return a.date.localeCompare(b.date) || a.ts-b.ts; }).forEach(function(session){
-    session.entries.forEach(function(entry){
-      var exercise = exById(entry.exId);
-      entry.sets.forEach(function(set, index){
-        rows.push([session.date, exercise ? exercise.name : entry.exId, setType(set), set.w, set.r, set.rir,
-          index+1, Math.max(0, Math.round((Number(session.durationMs)||0)/60000)), set.side || '', set.pair === undefined ? '' : Number(set.pair)+1]);
+function downloadSessionsCsv(format,weightUnit){
+  var csv,filename;
+  if(format==='lyfta'){
+    csv=Csv.exportLyfta(S.sessions,function(id){var exercise=exById(id);return exercise?exercise.name:id;},weightUnit);
+    filename='sobrecarga-para-lyfta-'+iso(new Date())+'.csv';
+  }else{
+    var rows=[['fecha','ejercicio','tipo','peso_kg','repeticiones','esfuerzo','serie','duracion_min','lado','ronda','sesion_id','rutina','inicio_ms','duracion_ms']];
+    S.sessions.slice().sort(function(a,b){return a.date.localeCompare(b.date)||a.ts-b.ts;}).forEach(function(session){
+      session.entries.forEach(function(entry){
+        var exercise=exById(entry.exId);
+        entry.sets.forEach(function(set,index){
+          rows.push([session.date,exercise?exercise.name:entry.exId,setType(set),set.w,set.r,set.rir,
+            index+1,Math.max(0,Math.round((Number(session.durationMs)||0)/60000)),set.side||'',
+            set.pair===undefined?'':Number(set.pair)+1,session.id,session.routineName||'',Number(session.startedAt)||'',
+            Number(session.durationMs)||0]);
+        });
       });
     });
-  });
-  var csv = '\ufeff' + rows.map(function(row){ return row.map(csvCell).join(','); }).join('\n');
-  var blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
-  var url = URL.createObjectURL(blob), link = document.createElement('a');
-  link.href = url; link.download = 'sobrecarga-entrenos-' + iso(new Date()) + '.csv';
-  document.body.appendChild(link); link.click(); link.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
-  toast('Entrenos exportados a CSV');
-}
-function parseCsv(text){
-  text = text.replace(/^\ufeff/, '');
-  var rows=[], row=[], value='', quoted=false;
-  for(var i=0;i<text.length;i++){
-    var c=text[i];
-    if(c==='"'){ if(quoted && text[i+1]==='"'){ value+='"'; i++; } else quoted=!quoted; }
-    else if(c===',' && !quoted){ row.push(value); value=''; }
-    else if((c==='\n'||c==='\r') && !quoted){ if(c==='\r' && text[i+1]==='\n') i++; row.push(value); if(row.some(function(v){ return v; })) rows.push(row); row=[]; value=''; }
-    else value+=c;
+    csv='\ufeff'+rows.map(function(row){return row.map(csvCell).join(',');}).join('\n');
+    filename='sobrecarga-entrenos-'+iso(new Date())+'.csv';
   }
-  row.push(value); if(row.some(function(v){ return v; })) rows.push(row);
-  if(!rows.length) return [];
-  var headers=rows.shift().map(function(v){ return v.trim().toLowerCase(); });
-  return rows.map(function(values){ var obj={}; headers.forEach(function(header,k){ obj[header]=values[k]||''; }); return obj; });
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=filename;
+  document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  toast('CSV preparado para '+(format==='lyfta'?'Lyfta':'Sobrecarga'));
 }
+function parseCsv(text){return Csv.parse(text);}
 function exportRoutine(routine){
   var exercises={};
   routine.items.forEach(function(item){
@@ -1558,87 +1557,124 @@ function importRoutine(payload){
   S.profile.routines[id]={id:id,name:String(payload.name||'Rutina compartida'),items:payload.items.map(function(item){ item=clone(item); item.exId=oldToNew[item.exId]||item.exId; return item; }),programId:''};
   Store.saveProfile(); S.selectedRoutine=id; S.librarySection='rutinas'; S.tab='rutinas'; render(); toast('Rutina importada');
 }
-function importSessionsCsv(text){
-  var importScope=storageScopeGeneration;
-  var previousProfile=clone(S.profile), previousSessions=S.sessions.slice();
-  var records=parseCsv(text), grouped={}, durations={};
-  records.forEach(function(r){
-    var date=(r.fecha||r.date||'').trim(), name=(r.ejercicio||r.exercise||'').trim();
-    var weightKg=num(r.peso_kg||r.peso), weightLb=num(r.peso_lb||r.weight_lb);
-    var weight=weightKg!==null?weightKg:(weightLb!==null?weightLb*KG_PER_LB:num(r.weight)), reps=num(r.repeticiones||r.reps);
-    if(!validDate(date) || !name || !validWeight(weight) || !validReps(reps)) return;
-    var effort=num(r.esfuerzo||r.rir||r.effort);
-    var duration=num(r.duracion_min||r.duration_min||r.duration); if(Number.isFinite(duration) && duration>=0) durations[date]=Math.max(durations[date]||0,duration);
-    var side=(r.lado||r.side||'').trim().toLowerCase(), pair=num(r.ronda||r.round||r.pair);
-    var importedSet={w:weight,r:reps,rir:Number.isFinite(effort)?effort:null,type:csvSetType(r.tipo||r.type)};
-    if(side==='derecha'||side==='der'||side==='right'||side==='d') importedSet.side='right';
-    else if(side==='izquierda'||side==='izq'||side==='left'||side==='i'||side==='l') importedSet.side='left';
-    if(Number.isFinite(pair) && pair>=0) importedSet.pair=Math.max(0,Math.floor(pair)-1);
-    if(!grouped[date]) grouped[date]={};
-    if(!grouped[date][name]) grouped[date][name]=[];
-    grouped[date][name].push(importedSet);
+function ownCsvSessions(records){
+  var groups=Object.create(null),skippedRows=0,setCount=0;
+  records.forEach(function(record){
+    var date=String(record.fecha||record.date||'').trim(),name=String(record.ejercicio||record.exercise||'').trim();
+    var weightKg=num(record.peso_kg||record.peso),weightLb=num(record.peso_lb||record.weight_lb);
+    var weight=weightKg!==null?weightKg:(weightLb!==null?weightLb*KG_PER_LB:num(record.weight));
+    var reps=num(record.repeticiones||record.reps);
+    if(!validDate(date)||!name||!validWeight(weight)||!validReps(reps)){skippedRows++;return;}
+    var title=String(record.rutina||record.routine||record.title||'').trim();
+    var id=String(record.sesion_id||record.session_id||record.entreno_id||'').trim();
+    var key=id?'id:'+id:'date:'+date,group=groups[key];
+    if(!group){
+      var durationRaw=record.duracion_ms||record.duration_ms;
+      var durationValue=durationRaw!==''?num(durationRaw):null;
+      var minutes=num(record.duracion_min||record.duration_min||record.duration);
+      var startRaw=num(record.inicio_ms||record.started_at_ms);
+      group=groups[key]={title:title,date:date,startedAt:startRaw&&startRaw>0?Math.round(startRaw):(new Date(date+'T12:00:00')).getTime(),
+        durationMs:durationValue!==null&&durationValue>=0?Math.round(durationValue):(Number.isFinite(minutes)&&minutes>=0?Math.round(minutes*60000):3600000),
+        entries:[],entryByName:Object.create(null)};
+    }
+    var entryKey=name.toLocaleLowerCase(),entry=group.entryByName[entryKey];
+    if(!entry){entry={name:name,sets:[],unilateral:false,sideCounts:{left:0,right:0}};group.entryByName[entryKey]=entry;group.entries.push(entry);}
+    var effort=num(record.esfuerzo||record.rir||record.effort);
+    var importedSet={w:weight,r:reps,rir:Number.isFinite(effort)?effort:null,type:csvSetType(record.tipo||record.type)};
+    var side=String(record.lado||record.side||'').trim().toLowerCase();
+    if(['derecha','der','right','d'].includes(side)){importedSet.side='right';entry.unilateral=true;}
+    else if(['izquierda','izq','left','i','l'].includes(side)){importedSet.side='left';entry.unilateral=true;}
+    var pair=num(record.ronda||record.round||record.pair);
+    if(Number.isFinite(pair)&&pair>=0)importedSet.pair=Math.max(0,Math.floor(pair)-1);
+    else if(importedSet.side)importedSet.pair=entry.sideCounts[importedSet.side]++;
+    entry.sets.push(importedSet);setCount++;
   });
-  var imported=0, importedSessions=[];
-  Object.keys(grouped).forEach(function(date){
-    var entries=[];
-    Object.keys(grouped[date]).forEach(function(name){
-      var exercise=Object.keys(S.profile.exercises).map(function(id){ return S.profile.exercises[id]; }).find(function(e){ return e.name.toLowerCase()===name.toLowerCase(); });
-      if(!exercise){ exercise={id:uid('ex'),name:name,sets:3,min:1,max:20,inc:2.5,muscle:'unassigned'}; S.profile.exercises[exercise.id]=exercise; }
-      var sets=grouped[date][name];
-      entries.push({exId:exercise.id,sets:sets,unilateral:!!exercise.unilateral || SobrecargaEngine.isUnilateralEntry({sets:sets})});
+  var sessions=Object.keys(groups).map(function(key){
+    var group=groups[key];
+    group.entries.forEach(function(entry){delete entry.sideCounts;});
+    delete group.entryByName;
+    return group;
+  });
+  return {sessions:sessions,skippedRows:skippedRows,setCount:setCount,unmappedTypes:{},approximatedTypes:{},source:'sobrecarga'};
+}
+function prepareCsvImport(text,source,weightUnit){
+  if(!['sobrecarga','lyfta'].includes(source))throw new Error('Origen CSV no válido');
+  var parsed=source==='lyfta'?Csv.parseLyfta(text,weightUnit):ownCsvSessions(parseCsv(text));
+  if(!parsed.sessions.length)throw new Error('No se encontraron filas de entrenamiento válidas');
+  var nextProfile=clone(S.profile),exerciseIds=Object.keys(nextProfile.exercises),newExerciseCount=0;
+  var findExercise=function(name){
+    var id=exerciseIds.find(function(exerciseId){return nextProfile.exercises[exerciseId].name.toLocaleLowerCase()===name.toLocaleLowerCase();});
+    if(id)return nextProfile.exercises[id];
+    var exercise={id:uid('ex'),name:name,sets:3,min:1,max:20,inc:2.5,muscle:'unassigned'};
+    nextProfile.exercises[exercise.id]=exercise;exerciseIds.push(exercise.id);newExerciseCount++;
+    return exercise;
+  };
+  var importedSessions=[],duplicateCount=0;
+  parsed.sessions.forEach(function(sourceSession){
+    var entries=sourceSession.entries.map(function(sourceEntry){
+      var exercise=findExercise(sourceEntry.name);
+      return {exId:exercise.id,sets:sourceEntry.sets.map(function(set){return Object.assign({},set);}),
+        unilateral:!!exercise.unilateral||!!sourceEntry.unilateral||SobrecargaEngine.isUnilateralEntry(sourceEntry)};
     });
-    var signature=SobrecargaBackup.csvSessionSignature(entries);
+    var signature=SobrecargaBackup.csvSessionSignature(entries),title=sourceSession.title||'';
     var duplicate=S.sessions.some(function(session){
-      return session.date===date && session.csvImport && SobrecargaBackup.csvSessionSignature(session.entries)===signature;
+      return session.csvImport&&session.date===sourceSession.date&&(session.routineName||'')===title&&
+        SobrecargaBackup.csvSessionSignature(session.entries)===signature&&
+        (!session.startedAt||session.startedAt===sourceSession.startedAt);
     });
-    if(duplicate) return;
-    var durationMinutes=csvDurationMinutes(durations,date);
-    var durationMs=durationMinutes*60000;
-    var session={id:uid('ses'),date:date,ts:new Date(date+'T12:00:00').getTime(),startedAt:new Date(date+'T12:00:00').getTime(),finishedAt:new Date(date+'T12:00:00').getTime()+durationMs,durationMs:durationMs,entries:entries,csvImport:true};
-    importedSessions.push(session); imported++;
+    if(duplicate){duplicateCount++;return;}
+    var startedAt=sourceSession.startedAt,durationMs=sourceSession.durationMs;
+    var session={id:uid('ses'),date:sourceSession.date,ts:startedAt+durationMs,startedAt:startedAt,
+      finishedAt:startedAt+durationMs,durationMs:durationMs,entries:entries,csvImport:true};
+    if(title)session.routineName=title;
+    importedSessions.push(session);
   });
-  if(!imported){ S.profile=previousProfile; toast('No se encontraron entrenos nuevos válidos'); return Promise.resolve(false); }
+  return {source:source,sessions:importedSessions,setCount:parsed.setCount,skippedRows:parsed.skippedRows,
+    duplicateCount:duplicateCount,newExerciseCount:newExerciseCount,unmappedTypes:parsed.unmappedTypes||{},
+    approximatedTypes:parsed.approximatedTypes||{},profile:nextProfile};
+}
+function commitCsvImport(){
+  var pending=S.pendingCsvImport;
+  if(!pending||!pending.sessions.length)return;
+  if(S.cloudUser&&S.kind==='cloud'&&!S.ready){toast('Espera a que termine de cargar la cuenta antes de importar el CSV');return;}
+  var importScope=storageScopeGeneration,previousProfile=clone(S.profile),previousSessions=S.sessions.slice();
+  var importedSessions=pending.sessions;
+  S.pendingCsvImport=null;S.profile=clone(pending.profile);
   if(!['db','cloud'].includes(S.kind)){
     S.sessions=previousSessions.concat(importedSessions);
-    if(!Store.saveLocal()){
-      S.profile=previousProfile; S.sessions=previousSessions; render(); return Promise.resolve(false);
-    }
-    render(); toast(imported+' entreno'+(imported===1?'':'s')+' importado'+(imported===1?'':'s')+' desde CSV');
-    return Promise.resolve(true);
+    if(!Store.saveLocal()){S.profile=previousProfile;S.sessions=previousSessions;render();return;}
+    render();toast(importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga'));
+    return;
   }
   var persistSessions=function(){
     return importedSessions.reduce(function(queue,session){
       return queue.then(function(saved){
-        if(!isCurrentStorageScope(importScope)) return Promise.reject(new Error('La cuenta cambió durante la importación'));
-        return Store.saveSession(session).then(function(persisted){ saved.push(persisted); return saved; });
+        if(!isCurrentStorageScope(importScope))return Promise.reject(new Error('La cuenta cambió durante la importación'));
+        return Store.saveSession(session).then(function(persisted){saved.push(persisted);return saved;});
       });
     },Promise.resolve([]));
   };
-  return Store.saveProfileNow().then(persistSessions).then(function(savedSessions){
-    if(!isCurrentStorageScope(importScope)) return false;
+  render();toast('Importando entrenos…');
+  Store.saveProfileNow().then(persistSessions).then(function(savedSessions){
+    if(!isCurrentStorageScope(importScope))return;
     var savedById={};
-    S.sessions.concat(savedSessions).forEach(function(session){ savedById[session.id]=session; });
-    S.sessions=Object.keys(savedById).map(function(id){ return savedById[id]; });
-    render(); toast(imported+' entreno'+(imported===1?'':'s')+' importado'+(imported===1?'':'s')+' desde CSV');
-    return true;
+    S.sessions.concat(savedSessions).forEach(function(session){savedById[session.id]=session;});
+    S.sessions=Object.keys(savedById).map(function(id){return savedById[id];});
+    render();toast(importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga'));
   }).catch(function(error){
-    if(!isCurrentStorageScope(importScope)) return false;
+    if(!isCurrentStorageScope(importScope))return;
     console.error('Falló la importación CSV; se intentará revertir lo escrito',error);
     S.profile=previousProfile;
-    return Store.deleteSessions(importedSessions.map(function(session){ return session.id; })).catch(function(rollbackError){
+    Store.deleteSessions(importedSessions.map(function(session){return session.id;})).catch(function(rollbackError){
       console.error('No se pudieron revertir todos los entrenos de la importación CSV',rollbackError);
     }).then(function(){
       return Store.saveProfileNow().catch(function(rollbackError){
         console.error('No se pudo restaurar el perfil previo a la importación CSV',rollbackError);
       });
     }).then(function(){
-      render(); toast('No se pudo completar la importación CSV; revisa la conexión y vuelve a intentarlo');
-      return false;
+      render();toast('No se pudo completar la importación CSV; revisa la conexión y vuelve a intentarlo');
     });
   });
-}
-function csvDurationMinutes(durations,date){
-  return Object.prototype.hasOwnProperty.call(durations,date) ? durations[date] : 60;
 }
 
 /* ---------- presentación de series ---------- */
@@ -5056,13 +5092,15 @@ function onClick(ev){
     case 'auto-restore': restoreAutoBackup(); break;
     case 'export': downloadBackup(); break;
     case 'import': $('#backup-file').click(); break;
-    case 'export-csv': downloadSessionsCsv(); break;
+    case 'export-csv': downloadSessionsCsv(S.csvExportFormat,S.csvExportUnit||currentWeightUnit()); break;
     case 'import-csv': $('#csv-file').click(); break;
     case 'import-routine': $('#routine-file').click(); break;
     case 'rut-export':
       var sharedRoutine=S.profile.routines[t.dataset.id]; if(sharedRoutine) exportRoutine(sharedRoutine); break;
     case 'import-confirm': restoreBackup(); break;
     case 'import-cancel': S.pendingImport = null; render(); break;
+    case 'csv-import-confirm': commitCsvImport(); break;
+    case 'csv-import-cancel': S.pendingCsvImport=null; render(); break;
   }
 }
 function onInput(ev){
@@ -5176,6 +5214,22 @@ function onInput(ev){
 }
 function onChange(ev){
   var t = ev.target;
+  if(t.dataset.csvImportFormat!==undefined){
+    if(!['sobrecarga','lyfta'].includes(t.value)){render();return;}
+    S.csvImportFormat=t.value;S.pendingCsvImport=null;render();return;
+  }
+  if(t.dataset.csvExportFormat!==undefined){
+    if(!['sobrecarga','lyfta'].includes(t.value)){render();return;}
+    S.csvExportFormat=t.value;render();return;
+  }
+  if(t.dataset.csvImportUnit!==undefined){
+    if(!['kg','lb'].includes(t.value)){render();return;}
+    S.csvImportUnit=t.value;S.pendingCsvImport=null;render();return;
+  }
+  if(t.dataset.csvExportUnit!==undefined){
+    if(!['kg','lb'].includes(t.value)){render();return;}
+    S.csvExportUnit=t.value;render();return;
+  }
   if(t.dataset.planAdd!==undefined){
     var addItem=t.dataset.planOwner==='routine'?S.redit&&S.redit.items[+t.dataset.i]:exById(t.dataset.id);
     if(!addItem||!WORK_SET_TYPES.concat(['warmup']).includes(t.value)){render();return;}
@@ -5483,14 +5537,17 @@ function onChange(ev){
     if(!csvFile) return;
     var csvReader = new FileReader();
     csvReader.onload = function(){
+      S.pendingCsvImport=null;
       try{
-        Promise.resolve(importSessionsCsv(String(csvReader.result))).catch(function(error){
-          console.error('No se pudo procesar el archivo CSV',error);
-          toast('No se pudo importar el CSV');
-        });
+        S.pendingCsvImport=prepareCsvImport(String(csvReader.result),S.csvImportFormat,S.csvImportUnit||currentWeightUnit());
+        render();
+        toast('Revisa la vista previa antes de combinar');
       }catch(error){
         console.error('No se pudo procesar el archivo CSV',error);
-        toast('El archivo CSV no tiene un formato válido');
+        render();
+        toast(error.message==='No se encontraron filas de entrenamiento válidas'
+          ? 'No se encontraron filas compatibles en el CSV'
+          : 'El archivo no coincide con el formato seleccionado');
       }
       t.value='';
     };
