@@ -33,6 +33,11 @@
 
   function routineEditor(state,helpers){
     var routine=state.redit;
+    var hasOpenItem=Object.prototype.hasOwnProperty.call(routine,'openItemExId');
+    var openItemExId=hasOpenItem?routine.openItemExId:(routine.items[0]&&routine.items[0].exId);
+    if(openItemExId&&!routine.items.some(function(item){return item.exId===openItemExId;})){
+      openItemExId=routine.items.length?routine.items[0].exId:null;
+    }
     var output='<div class="routine-editor"><div class="head-row"><h2>'+(routine.id?'Editar rutina':'Nueva rutina')+'</h2></div>';
     output+='<section class="card routine-editor-settings"><div class="field"><label class="lab" for="r-name">Nombre de la rutina</label>'+
       '<input id="r-name" class="txt" type="text" data-rf="name" autocomplete="off" placeholder="Por ejemplo Empuje A" value="'+helpers.esc(routine.name)+'"></div>'+
@@ -48,7 +53,7 @@
         var weightSetting=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(key);
         return '<div class="field"><label class="lab" for="it-'+key+'-'+index+'">'+label+'</label><input id="it-'+key+'-'+index+'" class="txt" inputmode="decimal" data-it="'+key+'" data-i="'+index+'" value="'+helpers.esc(weightSetting?helpers.weightInput(value):String(value).replace('.',','))+'"></div>';
       };
-      output+='<details class="card routine-editor-item"'+(index===0?' open':'')+'><summary class="card-head routine-editor-summary"><div class="routine-editor-title"><span class="routine-item-index">'+String(index+1).padStart(2,'0')+'</span><h3>'+helpers.esc(helpers.exName(item.exId))+'</h3></div><span class="routine-editor-summary-meta">'+helpers.esc(helpers.routineItemPlanSummary(item))+'</span><span class="routine-editor-chevron" aria-hidden="true">⌄</span></summary>'+
+      output+='<details class="card routine-editor-item" name="routine-editor-items" data-ex-id="'+helpers.esc(item.exId)+'"'+(item.exId===openItemExId?' open':'')+'><summary class="card-head routine-editor-summary" data-act="routine-item-toggle" data-ex-id="'+helpers.esc(item.exId)+'"><div class="routine-editor-title"><span class="routine-item-index">'+String(index+1).padStart(2,'0')+'</span><h3>'+helpers.esc(helpers.exName(item.exId))+'</h3></div><span class="routine-editor-summary-meta">'+helpers.esc(helpers.routineItemPlanSummary(item))+'</span><span class="routine-editor-chevron" aria-hidden="true">⌄</span></summary>'+
         '<div class="routine-editor-item-content"><div class="it-tools">'+
         '<button class="mini" data-act="rut-up" data-i="'+index+'"'+(index===0?' disabled':'')+' aria-label="Subir ejercicio">↑</button>'+
         '<button class="mini" data-act="rut-down" data-i="'+index+'"'+(index===routine.items.length-1?' disabled':'')+' aria-label="Bajar ejercicio">↓</button>'+

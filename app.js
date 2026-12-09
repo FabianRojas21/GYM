@@ -4737,6 +4737,12 @@ function onClick(ev){
     case 'rut-cancel': S.redit = null; render(); break;
     case 'rut-save': saveRoutine(); break;
     case 'rut-add': S.redit.pick = true; render(); var q2 = $('#pk-q'); if(q2){ q2.focus(); q2.scrollIntoView({block:'center'}); } break;
+    case 'routine-item-toggle':
+     if(S.redit){
+       var routineDetailItem=t.closest('.routine-editor-item');
+       if(routineDetailItem) S.redit.openItemExId=routineDetailItem.open?null:t.dataset.exId;
+     }
+     break;
     case 'rut-special-add':
       var routineSpecialItem=S.redit&&S.redit.items[+t.dataset.i];
       if(routineSpecialItem){
@@ -4769,8 +4775,12 @@ function onClick(ev){
         Store.saveProfile();render();
       }
       break;
-    case 'rpick': S.redit.items.push(newItem(ensureExercise(t))); S.redit.pick = false; render(); break;
-    case 'rcreate': S.redit.items.push(newItem(createBase(t.dataset.name))); S.redit.pick = false; render(); break;
+    case 'rpick':
+      var pickedRoutineItem=newItem(ensureExercise(t));
+      S.redit.items.push(pickedRoutineItem); S.redit.openItemExId=pickedRoutineItem.exId; S.redit.pick=false; render(); break;
+    case 'rcreate':
+      var createdRoutineItem=newItem(createBase(t.dataset.name));
+      S.redit.items.push(createdRoutineItem); S.redit.openItemExId=createdRoutineItem.exId; S.redit.pick=false; render(); break;
     case 'rut-rm-item': S.redit.items.splice(+t.dataset.i, 1); render(); break;
     case 'rut-up': case 'rut-down':
       var ii = +t.dataset.i, jj = act === 'rut-up' ? ii - 1 : ii + 1, its = S.redit.items;

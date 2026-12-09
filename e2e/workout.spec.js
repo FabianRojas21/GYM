@@ -34,6 +34,16 @@ test('registra y termina un entrenamiento desde el flujo móvil',async({page})=>
   await expect(page.getByRole('heading',{name:'Resumen del entreno'})).toBeVisible();
   await expect(page.locator('.workout-summary .suggest .nm').first()).toHaveText('Press banca');
   await expect(page.locator('.workout-summary')).toContainText('1 serie efectiva');
+  await page.locator('.tab[data-tab="hoy"]').click();
+  const muscleRow=page.locator('.weekly-muscle-list:not(:has(>p)) .weekly-muscle-row').first();
+  await expect(muscleRow).toBeVisible();
+  const muscleRowLayout=await muscleRow.evaluate(element=>{
+    const total=element.querySelector('strong');
+    const row=element.getBoundingClientRect(),value=total.getBoundingClientRect();
+    return {rowRight:row.right,valueRight:value.right,valueWidth:total.clientWidth,valueScrollWidth:total.scrollWidth};
+  });
+  expect(muscleRowLayout.valueRight).toBeLessThanOrEqual(muscleRowLayout.rowRight+1);
+  expect(muscleRowLayout.valueScrollWidth).toBeLessThanOrEqual(muscleRowLayout.valueWidth);
   await page.locator('.tab[data-tab="historial"]').click();
   const savedWorkout=page.locator('[data-history-session]').first();
   await expect(page.locator('.history-month-heading')).toBeVisible();
@@ -97,6 +107,7 @@ test('permite editar rápidamente peso, reps y esfuerzo en móvil',async({page})
 });
 
 test('mantiene el temporizador de descanso compacto y accesible en móvil',async({page})=>{
+  await page.setViewportSize({width:360,height:640});
   await page.route('https://www.gstatic.com/**',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
   await page.route('https://fonts.gstatic.com/**',route=>route.abort());
@@ -116,6 +127,31 @@ test('mantiene el temporizador de descanso compacto y accesible en móvil',async
   await expect(timer.locator('[data-act="rest-add"]')).toBeVisible();
   await expect(timer.locator('[data-act="rest-stop"]')).toBeVisible();
   await timer.locator('[data-act="rest-add"]').click();
+  await page.locator('.set[data-ri="1"]').scrollIntoViewIfNeeded();
+  const compactLayout=await page.evaluate(()=>{
+    const timer=document.querySelector('#rest-timer');
+    const timerRect=timer.getBoundingClientRect();
+    const controls=timer.querySelector('.row');
+    const controlRects=Array.from(controls.querySelectorAll('.btn'),button=>button.getBoundingClientRect());
+    const finish=document.querySelector('.workout-finish');
+    const finishButton=finish.querySelector('[data-act="finish"]').getBoundingClientRect();
+    const nav=document.querySelector('nav.tabs').getBoundingClientRect();
+    const set=document.querySelector('.set[data-ri="1"]').getBoundingClientRect();
+    const finishRect=finish.getBoundingClientRect();
+    const visibleSetHeight=Math.min(set.bottom,finishRect.top,nav.top,innerHeight)-Math.max(set.top,timerRect.bottom,0);
+    return {
+      availableHeight:Math.min(finishRect.top,nav.top)-timerRect.bottom,
+      visibleSetHeight,
+      timerHeight:timerRect.height,
+      buttonRows:new Set(controlRects.map(rect=>Math.round(rect.top))).size,
+      finishVisible:finishButton.bottom>0&&finishButton.top<nav.top
+    };
+  });
+  expect(compactLayout.availableHeight).toBeGreaterThanOrEqual(250);
+  expect(compactLayout.visibleSetHeight).toBeGreaterThan(0);
+  expect(compactLayout.timerHeight).toBeLessThan(90);
+  expect(compactLayout.buttonRows).toBe(1);
+  expect(compactLayout.finishVisible).toBe(true);
   await timer.locator('[data-act="rest-stop"]').click();
   await expect(timer.locator('#rest-clock')).toHaveText('Listo');
 
@@ -258,6 +294,39 @@ test('crea y abre una rutina desde la biblioteca',async({page})=>{
   await search.fill('Rutina E2E');
   await expect(page.locator('.library-card').filter({hasText:'Rutina E2E'})).toBeVisible();
   await expect(page.locator('.library-card').filter({hasText:'Rutina E2E'}).locator('.routine-card-volume')).toContainText('3 series efectivas');
+});
+
+test('mantiene abierto el ejercicio de rutina que se está ajustando',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.tab[data-tab="rutinas"]').click();
+  await page.locator('[data-act="library-section"][data-section="rutinas"]').click();
+  await page.locator('[data-act="rut-new"]').first().click();
+  await page.locator('[data-rf="name"]').fill('Rutina con varios ejercicios');
+
+  await page.locator('[data-act="rut-add"]').click();
+  await page.getByLabel('Añadir ejercicio').fill('Press banca');
+  await page.locator('[data-act="rpick"][data-lib="Press banca"]').click();
+  await page.locator('[data-act="rut-add"]').click();
+  await page.getByLabel('Añadir ejercicio').fill('Sentadilla');
+  await page.locator('[data-act="rpick"][data-lib="Sentadilla"]').click();
+  await page.locator('[data-act="rut-save"]').click();
+
+  await expect(page.getByRole('heading',{name:'Rutina con varios ejercicios'})).toBeVisible();
+  await page.locator('[data-act="rut-edit"][aria-label="Editar rutina"]').click();
+  const first=page.locator('.routine-editor-item').filter({hasText:'Press banca'});
+  const second=page.locator('.routine-editor-item').filter({hasText:'Sentadilla'});
+  await expect(first).toHaveAttribute('open','');
+  await expect(second).not.toHaveAttribute('open','');
+
+  await second.locator('summary').click();
+  await expect(second).toHaveAttribute('open','');
+  await expect(first).not.toHaveAttribute('open','');
+  await page.locator('[data-it="inc"][data-i="1"]').fill('5');
+  await expect(second).toHaveAttribute('open','');
+  await expect(first).not.toHaveAttribute('open','');
 });
 
 test('guarda un top set y back-off ordenables en una rutina y los carga al entrenar',async({page})=>{

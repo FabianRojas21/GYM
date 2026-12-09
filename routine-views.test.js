@@ -69,3 +69,16 @@ test('routine editor renders the existing exercise controls and actions',()=>{
   assert.match(html,/data-act="rut-rm-item"/);
   assert.match(html,/data-act="rut-save"/);
 });
+
+test('routine editor opens the selected exercise instead of resetting to the first',()=>{
+  const html=routineEditor({
+    redit:{
+      id:'r1',name:'Día A',programId:'',pick:false,openItemExId:'squat',
+      items:[{exId:'press',sets:3,min:8,max:12},{exId:'squat',sets:3,min:8,max:12}]
+    },
+    profile:{settings:{mode:'rir',targetRir:2},programs:{}}
+  },helpers);
+  assert.match(html,/data-ex-id="press"[^>]*><summary/);
+  assert.match(html,/data-ex-id="squat" open><summary/);
+  assert.equal((html.match(/name="routine-editor-items"/g)||[]).length,2);
+});

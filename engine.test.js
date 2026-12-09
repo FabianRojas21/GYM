@@ -1930,7 +1930,7 @@ test('la interfaz prioriza el siguiente paso y compacta controles secundarios', 
   assert.match(styles,/\.routine-card-menu-panel/);
   assert.match(styles,/\.routine-editor-actions\{position:sticky/);
   assert.match(routineViews,/details class="card routine-editor-item"/);
-  assert.match(routineViews,/index===0\?' open':''/);
+  assert.match(routineViews,/item\.exId===openItemExId\?' open':''/);
   assert.match(routineViews,/routine-editor-summary-meta/);
   assert.match(styles,/\.routine-editor-item>summary/);
   assert.match(styles,/\.workout-overview\{gap:7px;padding:8px 10px\}/);

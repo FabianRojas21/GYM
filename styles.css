@@ -430,6 +430,10 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
 .weekly-muscle-list:has(>p) .weekly-muscle-row{align-items:flex-start;flex-direction:column;gap:5px}
 .weekly-muscle-list:has(>p) .weekly-muscle-row strong{font-size:16px;line-height:1.2;overflow-wrap:anywhere}
 .weekly-muscle-list:has(>p)>.weekly-muscle-row,.weekly-muscle-list:has(>p)>p{grid-column:1/-1}
+.weekly-muscle-list:not(:has(>p)) .weekly-muscle-row{align-items:flex-start;flex-direction:column;gap:6px;min-width:0}
+.weekly-muscle-list:not(:has(>p)) .weekly-muscle-row>div,
+.weekly-muscle-list:not(:has(>p)) .weekly-muscle-row>strong{min-width:0;max-width:100%}
+.weekly-muscle-list:not(:has(>p)) .weekly-muscle-row>strong{font-size:17px;line-height:1.15;overflow-wrap:anywhere}
 .secondary-muscle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;max-height:280px;overflow:auto;padding:2px}
 .secondary-muscle-option{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:13px;line-height:1.25}
 .secondary-muscle-option:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
@@ -1352,4 +1356,13 @@ body{background:radial-gradient(ellipse at 50% -18%,color-mix(in srgb,var(--acce
 }
 @media (prefers-reduced-motion:reduce){
   .workout-screen .workout-card,.workout-screen .set{transition:none}
+}
+@media (max-height:760px){
+  .workout-overview{position:static;box-shadow:none}
+  .rest-timer{flex-wrap:nowrap;gap:8px;padding:8px 10px}
+  .rest-timer .row{flex:1 1 auto;flex-wrap:nowrap;min-width:0}
+  .rest-timer .row .btn{flex:1 1 0;min-width:0;padding-right:5px;padding-left:5px;white-space:nowrap}
+  .workout-finish{padding:7px 12px max(7px,env(safe-area-inset-bottom,0px))}
+  .workout-finish .row{gap:6px;padding-top:2px}
+  .workout-finish .btn{min-height:44px}
 }
