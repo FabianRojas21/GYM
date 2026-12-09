@@ -282,7 +282,8 @@ test('muestra la recomendación de progresión del ejercicio guardado',async({pa
   await page.locator('[data-act="exercise-open"]').filter({hasText:'Press banca'}).click();
   const exercise=page.locator('.exercise-detail-page');
   await expect(exercise).toContainText('Próximo:');
-  await expect(exercise).toContainText('Sumar reps');
+  await expect(exercise).toContainText('Próximo: 40 kg × 9');
+  await exercise.locator('.exercise-advanced-settings').first().locator(':scope > summary').click();
   await expect(exercise.locator('.weight-setting-help')).toHaveCount(4);
   const firstHelp=exercise.locator('.weight-setting-help').first();
   await firstHelp.locator('summary').click();
@@ -325,11 +326,7 @@ test('crea y abre una rutina desde la biblioteca',async({page})=>{
   await expect(page.locator('.library-card').filter({hasText:'Rutina E2E'}).locator('.routine-card-volume')).toContainText('3 series efectivas');
 });
 
-<<<<<<< HEAD
 test('mantiene abierto el ejercicio de rutina que se está ajustando',async({page})=>{
-=======
-test('aplica un rango a todas las series de trabajo conservando sus otros ajustes',async({page})=>{
->>>>>>> e5f6224 (fix: completa correcciones de importación Lyfta)
   await page.route('https://www.gstatic.com/**',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
   await page.route('https://fonts.gstatic.com/**',route=>route.abort());
@@ -337,7 +334,6 @@ test('aplica un rango a todas las series de trabajo conservando sus otros ajuste
   await page.locator('.tab[data-tab="rutinas"]').click();
   await page.locator('[data-act="library-section"][data-section="rutinas"]').click();
   await page.locator('[data-act="rut-new"]').first().click();
-<<<<<<< HEAD
   await page.locator('[data-rf="name"]').fill('Rutina con varios ejercicios');
 
   await page.locator('[data-act="rut-add"]').click();
@@ -355,17 +351,22 @@ test('aplica un rango a todas las series de trabajo conservando sus otros ajuste
   await expect(first).toHaveAttribute('open','');
   await expect(second).not.toHaveAttribute('open','');
 
-<<<<<<< HEAD
   await second.locator('summary.routine-editor-summary').click();
-=======
-  await second.locator('summary').click();
->>>>>>> 82f1fce (fix: conserva abierto el ejercicio al editar rutina)
   await expect(second).toHaveAttribute('open','');
   await expect(first).not.toHaveAttribute('open','');
-  await page.locator('[data-it="inc"][data-i="1"]').fill('5');
+  await second.locator('[data-plan-field="repsMin"][data-i="1"][data-slot="0"]').fill('7');
   await expect(second).toHaveAttribute('open','');
   await expect(first).not.toHaveAttribute('open','');
-=======
+});
+
+test('aplica un rango a todas las series de trabajo conservando sus otros ajustes',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.tab[data-tab="rutinas"]').click();
+  await page.locator('[data-act="library-section"][data-section="rutinas"]').click();
+  await page.locator('[data-act="rut-new"]').first().click();
   await page.locator('[data-rf="name"]').fill('Rango compartido');
   await page.locator('[data-act="rut-add"]').click();
   await page.getByLabel('Añadir ejercicio').fill('Press banca');
@@ -376,6 +377,7 @@ test('aplica un rango a todas las series de trabajo conservando sus otros ajuste
   await page.locator('[data-plan-add][data-i="0"]').selectOption('backoff');
   await plan.locator('[data-plan-field="repsMin"][data-slot="3"]').fill('5');
   await plan.locator('[data-plan-field="repsMax"][data-slot="3"]').fill('8');
+  await plan.locator('.set-plan-slot').nth(0).locator('.set-plan-advanced > summary').click();
   await plan.locator('[data-plan-field="targetRir"][data-slot="0"]').fill('3');
   await page.evaluate(()=>document.activeElement&&document.activeElement.blur());
   await plan.locator('[data-plan-bulk-min]').fill('10');
@@ -399,7 +401,6 @@ test('aplica un rango a todas las series de trabajo conservando sus otros ajuste
   await expect(page.locator('[data-plan-field="targetRir"][data-i="0"][data-slot="0"]')).toHaveValue('3');
   await expect(page.locator('[data-plan-field="loadPercent"][data-i="0"][data-slot="0"]')).toHaveValue('100');
   await expect(page.locator('[data-plan-field="progression"][data-i="0"][data-slot="0"]')).toBeChecked();
->>>>>>> e5f6224 (fix: completa correcciones de importación Lyfta)
 });
 
 test('guarda un top set y back-off ordenables en una rutina y los carga al entrenar',async({page})=>{
@@ -419,6 +420,7 @@ test('guarda un top set y back-off ordenables en una rutina y los carga al entre
   await page.locator('[data-plan-add][data-i="0"]').selectOption('backoff');
   await page.locator('[data-plan-field="repsMin"][data-i="0"][data-slot="3"]').fill('8');
   await page.locator('[data-plan-field="repsMax"][data-i="0"][data-slot="3"]').fill('12');
+  await page.locator('.set-plan-slot').nth(3).locator('.set-plan-advanced > summary').click();
   await page.locator('[data-plan-field="loadPercent"][data-i="0"][data-slot="3"]').fill('90');
   await page.locator('[data-act="plan-remove"][data-i="0"][data-slot="2"]').click();
   await page.locator('[data-act="plan-remove"][data-i="0"][data-slot="1"]').click();
@@ -608,7 +610,7 @@ test('configura ejercicios Lyfta y guarda correcciones de perfil aunque el CSV s
   await page.locator('#csv-file').setInputFiles(file);
   await expect(page.locator('.csv-import-preview')).toContainText('1 entrenos nuevos, 5 series y 5 ejercicios nuevos');
   await expect(page.locator('.csv-import-preview')).toContainText('Dead Hang Stretch');
-  await expect(page.locator('.csv-import-preview')).toContainText('Bent Over Row');
+  await expect(page.locator('.csv-import-preview')).toContainText('Equipo no identificado: Pullover');
   await page.locator('[data-act="csv-import-confirm"]').click();
   await expect.poll(()=>page.evaluate(()=>{
     const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
@@ -625,7 +627,7 @@ test('configura ejercicios Lyfta y guarda correcciones de perfil aunque el CSV s
     expect.objectContaining({name:'Pullover',muscle:'lats',min:8,max:12}),
     expect.objectContaining({name:'Lateral Raise',muscle:'shoulderLateral',min:8,max:12}),
     expect.objectContaining({name:'Dead Hang Stretch',muscle:'unassigned',equipment:'bodyweight'}),
-    expect.objectContaining({name:'Bent Over Row',muscle:'upperBack',equipment:'other'})
+    expect.objectContaining({name:'Bent Over Row',muscle:'upperBack',equipment:'barbell'})
   ]));
   const effort=await page.evaluate(()=>{
     const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
