@@ -120,6 +120,8 @@ test('data page offers Sobrecarga and Lyfta CSV formats and import preview',()=>
   assert.match(html,/data-act="auto-restore"/);
   assert.match(html,/data-act="export-csv"/);
   assert.match(html,/data-csv-import-format/);
+  assert.match(html,/Límite: 5 MB y 100\.000 filas de datos/);
+  assert.match(html,/data-csv-import-progress role="status" aria-live="polite"/);
   assert.match(html,/data-csv-import-unit/);
   assert.match(html,/data-csv-export-format/);
   assert.match(html,/data-csv-export-unit/);
@@ -132,6 +134,15 @@ test('data page offers Sobrecarga and Lyfta CSV formats and import preview',()=>
   assert.match(html,/El respaldo contiene 2 ejercicios, 1 rutinas y 1 entrenos/);
   assert.match(html,/data-act="import-confirm"/);
   assert.match(html,/data-act="import-cancel"/);
+});
+
+test('data page exposes accessible CSV import progress and errors',()=>{
+  const progress=renderSettings('data',{
+    csvImportProgress:{phase:'saving',completed:2,total:5,label:'Guardando entrenos en tu cuenta: 2 de 5…'}
+  });
+  assert.match(progress,/role="status" aria-live="polite"/);
+  assert.match(progress,/Guardando entrenos en tu cuenta: 2 de 5/);
+  assert.match(progress,/aria-label="Progreso de importación CSV"/);
 });
 
 test('account category is hidden when Firebase is not configured',()=>{

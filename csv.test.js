@@ -54,3 +54,24 @@ test('exporta el formato de Lyfta con pesos, lado y encabezados compatibles',()=
 test('rechaza CSV que no tenga las columnas esperadas de Lyfta',()=>{
   assert.throws(()=>Csv.parseLyfta('fecha,ejercicio,reps\n2026-12-08,Press,8','kg'),/columnas esperadas de Lyfta/);
 });
+
+test('limita el número de filas de datos y pasa ese límite al parser de Lyfta',()=>{
+  assert.throws(()=>Csv.parse('a\n1\n2',1),/límite de filas/);
+  assert.throws(()=>Csv.parseLyfta(lyftaCsv,'kg',1),/límite de filas/);
+  assert.equal(Csv.parse('a\n1',1).length,1);
+});
+
+test('neutraliza fórmulas CSV sin alterar valores numéricos negativos',()=>{
+  const cells=['=1+1','+SUM(A1:A2)','-2+3','@SUM(A1:A2)','\t=1+1','-12.5'];
+  const sanitized=cells.map(Csv.csvCell);
+  assert.deepEqual(sanitized.slice(0,5),["'=1+1","'+SUM(A1:A2)","'-2+3","'@SUM(A1:A2)","'\t=1+1"]);
+  assert.equal(sanitized[5],'-12.5');
+  const csv=Csv.exportLyfta([{
+    date:'2026-12-08',
+    startedAt:new Date(2026,11,8,18,25,15).getTime(),
+    durationMs:60000,
+    routineName:'Entreno',
+    entries:[{exId:'formula',sets:[{w:20,r:8,type:'normal'}]}]
+  }],()=> '=HYPERLINK("https://example.test","clic")','kg');
+  assert.match(csv,/"'=HYPERLINK\(""https:\/\/example\.test"",""clic""\)"/);
+});

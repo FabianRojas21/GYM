@@ -24,9 +24,17 @@
     restpause:'NORMAL_SET',
     topset:'NORMAL_SET'
   };
-  function parse(text){
+  function parse(text,maxDataRows){
     text=String(text||'').replace(/^\ufeff/,'');
     var rows=[],row=[],value='',quoted=false;
+    maxDataRows=Number.isInteger(maxDataRows)&&maxDataRows>0?maxDataRows:null;
+    var pushRow=function(){
+      if(row.some(function(cell){return cell!=='';})){
+        rows.push(row);
+        if(maxDataRows!==null&&rows.length>maxDataRows+1)throw new Error('El CSV supera el límite de filas permitido');
+      }
+      row=[];value='';
+    };
     for(var i=0;i<text.length;i++){
       var c=text[i];
       if(c==='"'){
@@ -36,14 +44,11 @@
         row.push(value);value='';
       }else if((c==='\n'||c==='\r')&&!quoted){
         if(c==='\r'&&text[i+1]==='\n')i++;
-        row.push(value);
-        if(row.some(function(cell){return cell!=='';}))rows.push(row);
-        row=[];value='';
+        row.push(value);pushRow();
       }else value+=c;
     }
     if(quoted)throw new Error('CSV con comillas sin cerrar');
-    row.push(value);
-    if(row.some(function(cell){return cell!=='';}))rows.push(row);
+    row.push(value);pushRow();
     if(!rows.length)return [];
     var headers=rows.shift().map(function(header){return header.trim().toLowerCase();});
     return rows.map(function(values){
@@ -73,9 +78,9 @@
     if(!match)return null;
     return ((Number(match[1])*60+Number(match[2]))*60+Number(match[3]))*1000;
   }
-  function parseLyfta(text,weightUnit){
+  function parseLyfta(text,weightUnit,maxDataRows){
     if(weightUnit!=='kg'&&weightUnit!=='lb')throw new Error('Unidad de peso no válida');
-    var records=parse(text);
+    var records=parse(text,maxDataRows);
     if(!records.length)throw new Error('El CSV no contiene filas');
     var required=['title','date','duration','exercise','weight','reps','set type'];
     if(required.some(function(header){return !Object.prototype.hasOwnProperty.call(records[0],header);}))
@@ -132,6 +137,8 @@
   }
   function csvCell(value){
     var text=value===null||value===undefined?'':String(value);
+    var numeric=text.trim()!==''&&Number.isFinite(Number(text.trim()));
+    if(!numeric&&/^[=+\-@\t]/.test(text))text="'"+text;
     return /[",\r\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;
   }
   function exportLyfta(sessions,exerciseName,weightUnit){
@@ -158,5 +165,5 @@
     });
     return '\ufeff'+rows.map(function(row){return row.map(csvCell).join(',');}).join('\r\n');
   }
-  return {parse:parse,parseLyfta:parseLyfta,exportLyfta:exportLyfta};
+  return {parse:parse,parseLyfta:parseLyfta,exportLyfta:exportLyfta,csvCell:csvCell};
 });

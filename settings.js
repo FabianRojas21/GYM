@@ -82,6 +82,8 @@
     var lyftaImportUnit=csvImportFormat==='lyfta'
       ? '<label class="field"><span class="lab">Unidad de peso del archivo de Lyfta</span><select class="txt" data-csv-import-unit>'+unitOptions(importUnit)+'</select></label><p class="small muted">Se importan fecha, duración, ejercicios, series, peso, reps y lados. Lyfta no incluye RIR/RPE en este archivo; distancia y tiempo no se importan.</p>'
       : '';
+    var csvProgress=state.csvImportProgress;
+    var csvProgressHtml='<div class="csv-import-progress small muted" data-csv-import-progress role="status" aria-live="polite"'+(csvProgress?'':' hidden')+'><span data-csv-import-progress-label>'+helpers.esc(csvProgress&&csvProgress.label||'')+'</span><progress max="100" value="0" aria-label="Progreso de importación CSV"'+(csvProgress&&csvProgress.phase==='error'?' hidden':'')+'></progress></div>';
     var lyftaExportUnit=csvExportFormat==='lyfta'
       ? '<label class="field"><span class="lab">Unidad de peso para Lyfta</span><select class="txt" data-csv-export-unit>'+unitOptions(exportUnit)+'</select></label><p class="small muted">El archivo usa las columnas del CSV exportado por Lyfta, pero su ayuda oficial no confirma que acepte ese formato para reimportarlo. No incluye RIR/RPE porque el formato no ofrece esos campos.</p>'
       : '';
@@ -99,10 +101,10 @@
         duplicateText+skippedText+typeWarning+approximationWarning+'</p><div class="row"><button class="btn sm" data-act="csv-import-confirm"'+(pending.sessions.length?'':' disabled')+'>Combinar entrenos</button><button class="btn ghost sm" data-act="csv-import-cancel">Cancelar</button></div></div>';
     }
     dataHtml+='<section class="card csv-transfer-card"><p class="sec-title">Importar entrenamientos CSV</p>'+
-      '<p class="small muted">Elige de qué app viene el archivo. La importación combina datos y no borra entrenos existentes.</p>'+
+      '<p class="small muted">Elige de qué app viene el archivo. La importación combina datos y no borra entrenos existentes. Límite: 5 MB y 100.000 filas de datos.</p>'+
       '<label class="field"><span class="lab">App de origen</span><select class="txt" data-csv-import-format>'+formatOptions(csvImportFormat)+'</select></label>'+
       lyftaImportUnit+
-      '<button class="btn ghost" data-act="import-csv">Seleccionar CSV para importar</button>'+csvPreview+'</section>'+
+      '<button class="btn ghost" data-act="import-csv">Seleccionar CSV para importar</button>'+csvProgressHtml+csvPreview+'</section>'+
       '<section class="card csv-transfer-card"><p class="sec-title">Exportar entrenamientos CSV</p>'+
       '<p class="small muted">Elige el formato que quieres descargar.</p>'+
       '<label class="field"><span class="lab">App de destino</span><select class="txt" data-csv-export-format>'+formatOptions(csvExportFormat)+'</select></label>'+

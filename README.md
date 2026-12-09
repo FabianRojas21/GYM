@@ -219,6 +219,12 @@ soportados. La exportación Lyfta reproduce las columnas del archivo que nos
 compartiste; la [ayuda oficial de Lyfta](https://support.lyfta.app/en/article/import-from-another-app)
 documenta la importación de CSV de Hevy, Strong y JEFIT, pero no confirma que
 Lyfta permita reimportar un CSV con su propio formato.
+La importación acepta archivos de hasta 5 MB y 100.000 filas de datos, muestra
+el avance de lectura y guardado, y evita duplicar sesiones ya presentes aunque
+se hayan registrado fuera de una importación CSV. Los nombres de ejercicios
+Lyfta se contrastan con el catálogo y sus alias para asignar valores iniciales
+de músculo y rango de repeticiones. Las celdas que podrían interpretarse como
+fórmulas se neutralizan al exportar.
 
 En **Ajustes → Perfiles de discos reutilizables** puedes crear hasta veinte
 listas de discos compartibles y asignarlas a varios equipos. Si editas el perfil,

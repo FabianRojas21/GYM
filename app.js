@@ -442,7 +442,7 @@ var S = {
   tab:'hoy', picker:false, pkMode:'day', openEx:null, openCfg:null, confirm:null, justSaved:null, redit:null,
   librarySection:'programas', libraryQuery:'', selectedProgram:null, selectedRoutine:null, pedit:null, profileSection:'resumen', settingsSection:'home', exerciseSort:'recent', measurementForm:false, collapsedEntries:new Set(), substitutionFilters:{},screenAwake:false,
   restEndsAt:loadRestEnd(), restOwner:loadRestOwner(), pendingImport:null, pendingCsvImport:null,
-  csvImportFormat:'sobrecarga', csvExportFormat:'sobrecarga',
+  csvImportFormat:'sobrecarga', csvExportFormat:'sobrecarga', csvImportProgress:null,
   pendingRoutine:null, sessionEdit:null, finishSaving:false, goalNew:false, progressMetric:'estimated', anomalySignature:'', pendingSubstitution:null, simpleWorkoutMode:false, loadingCalc:null
 };
 S.collapsedEntries=new Set(S.draft.collapsedEntryIds || []);
@@ -482,6 +482,7 @@ function setStorageScope(userId){
   S.sessionEdit=null;
   S.pendingImport=null;
   S.pendingCsvImport=null;
+  S.csvImportProgress=null;
   S.pendingRoutine=null;
   S.loadingCalc=null;
   S.justSaved=null;
@@ -1502,9 +1503,38 @@ function restoreBackup(){
     toast('Respaldo combinado aquí, pero no pudo sincronizarse' + (error && error.message ? ': ' + error.message : ''));
   });
 }
-function csvCell(value){
-  var text = value === null || value === undefined ? '' : String(value);
-  return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+var MAX_CSV_IMPORT_BYTES=5*1024*1024;
+var MAX_CSV_IMPORT_ROWS=100000;
+function csvCell(value){ return Csv.csvCell(value); }
+function csvImportProgressLabel(progress){
+  if(!progress)return '';
+  if(progress.phase==='reading'){
+    return progress.total>0?'Leyendo archivo CSV: '+Math.round(progress.loaded/progress.total*100)+'%':'Leyendo archivo CSV…';
+  }
+  if(progress.phase==='processing')return 'Analizando el archivo CSV…';
+  if(progress.phase==='saving')return 'Guardando entrenos en tu cuenta: '+progress.completed+' de '+progress.total+'…';
+  if(progress.phase==='rollback')return 'Revirtiendo la importación incompleta…';
+  if(progress.phase==='error')return progress.message||'No se pudo procesar el archivo CSV.';
+  return '';
+}
+function updateCsvImportProgress(progress){
+  S.csvImportProgress=progress?Object.assign({},progress,{label:csvImportProgressLabel(progress)}):null;
+  var status=$('[data-csv-import-progress]');
+  if(!status)return;
+  var label=status.querySelector('[data-csv-import-progress-label]');
+  var bar=status.querySelector('progress');
+  if(label)label.textContent=S.csvImportProgress?S.csvImportProgress.label:'';
+  status.hidden=!S.csvImportProgress;
+  if(bar){
+    bar.hidden=!S.csvImportProgress||S.csvImportProgress.phase==='error';
+    if(S.csvImportProgress&&S.csvImportProgress.phase==='reading'&&S.csvImportProgress.total>0){
+      bar.value=Math.round(S.csvImportProgress.loaded/S.csvImportProgress.total*100);
+    }else if(S.csvImportProgress&&S.csvImportProgress.phase==='saving'&&S.csvImportProgress.total>0){
+      bar.value=Math.round(S.csvImportProgress.completed/S.csvImportProgress.total*100);
+    }else{
+      bar.removeAttribute('value');
+    }
+  }
 }
 function downloadSessionsCsv(format,weightUnit){
   var csv,filename;
@@ -1533,7 +1563,7 @@ function downloadSessionsCsv(format,weightUnit){
   document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
   toast('CSV preparado para '+(format==='lyfta'?'Lyfta':'Sobrecarga'));
 }
-function parseCsv(text){return Csv.parse(text);}
+function parseCsv(text,maxRows){return Csv.parse(text,maxRows);}
 function exportRoutine(routine){
   var exercises={};
   routine.items.forEach(function(item){
@@ -1599,13 +1629,45 @@ function ownCsvSessions(records){
 }
 function prepareCsvImport(text,source,weightUnit){
   if(!['sobrecarga','lyfta'].includes(source))throw new Error('Origen CSV no válido');
-  var parsed=source==='lyfta'?Csv.parseLyfta(text,weightUnit):ownCsvSessions(parseCsv(text));
+  var parsed=source==='lyfta'?Csv.parseLyfta(text,weightUnit,MAX_CSV_IMPORT_ROWS):ownCsvSessions(parseCsv(text,MAX_CSV_IMPORT_ROWS));
   if(!parsed.sessions.length)throw new Error('No se encontraron filas de entrenamiento válidas');
   var nextProfile=clone(S.profile),exerciseIds=Object.keys(nextProfile.exercises),newExerciseCount=0;
+  var importExerciseName=function(name){
+    var value=String(name||'').trim();
+    return source==='lyfta'?value.replace(/\s*\([^()]*\)\s*$/,'').trim()||value:value;
+  };
   var findExercise=function(name){
-    var id=exerciseIds.find(function(exerciseId){return nextProfile.exercises[exerciseId].name.toLocaleLowerCase()===name.toLocaleLowerCase();});
-    if(id)return nextProfile.exercises[id];
-    var exercise={id:uid('ex'),name:name,sets:3,min:1,max:20,inc:2.5,muscle:'unassigned'};
+    var sourceName=String(name||'').trim(),exerciseName=importExerciseName(sourceName);
+    var normalizedName=normalizeExerciseAlias(exerciseName),catalogMatch=catalogExerciseMatch(exerciseName);
+    var defaults=catalogExerciseDefaults(exerciseName)||catalogExerciseDefaults(sourceName);
+    if(source==='lyfta'&&sourceName!==exerciseName){
+      var sourceDefaults=catalogExerciseDefaults(sourceName);
+      if(defaults&&sourceDefaults&&sourceDefaults.equipment&&sourceDefaults.equipment!=='other'){
+        defaults=Object.assign({},defaults,{equipment:sourceDefaults.equipment});
+      }
+    }
+    var id=exerciseIds.find(function(exerciseId){
+      var existing=nextProfile.exercises[exerciseId];
+      var existingName=importExerciseName(existing.name),existingMatch=catalogExerciseMatch(existingName);
+      return normalizeExerciseAlias(existingName)===normalizedName||
+        (catalogMatch&&(existing.catalogId===catalogMatch.id||(existingMatch&&existingMatch.id===catalogMatch.id)));
+    });
+    if(id){
+      var existing=nextProfile.exercises[id];
+      if(defaults){
+        if(existing.muscle==='unassigned'&&defaults.muscle&&defaults.muscle!=='unassigned'){
+          existing.muscle=defaults.muscle;
+          if(Array.isArray(defaults.secondaryMuscles))existing.secondaryMuscles=defaults.secondaryMuscles.slice();
+          if(defaults.muscleMapping)existing.muscleMapping=defaults.muscleMapping;
+        }
+        if(Number(existing.min)===1&&Number(existing.max)===20){
+          existing.min=defaults.min;existing.max=defaults.max;
+        }
+        if(!existing.catalogId&&defaults.catalogId)existing.catalogId=defaults.catalogId;
+      }
+      return existing;
+    }
+    var exercise=Object.assign({id:uid('ex'),name:exerciseName,sets:3,min:8,max:12,inc:2.5,muscle:'unassigned'},defaults||{});
     nextProfile.exercises[exercise.id]=exercise;exerciseIds.push(exercise.id);newExerciseCount++;
     return exercise;
   };
@@ -1618,7 +1680,7 @@ function prepareCsvImport(text,source,weightUnit){
     });
     var signature=SobrecargaBackup.csvSessionSignature(entries),title=sourceSession.title||'';
     var duplicate=S.sessions.some(function(session){
-      return session.csvImport&&session.date===sourceSession.date&&(session.routineName||'')===title&&
+      return session.date===sourceSession.date&&(session.routineName||'')===title&&
         SobrecargaBackup.csvSessionSignature(session.entries)===signature&&
         (!session.startedAt||session.startedAt===sourceSession.startedAt);
     });
@@ -1643,6 +1705,7 @@ function commitCsvImport(){
   if(!['db','cloud'].includes(S.kind)){
     S.sessions=previousSessions.concat(importedSessions);
     if(!Store.saveLocal()){S.profile=previousProfile;S.sessions=previousSessions;render();return;}
+    updateCsvImportProgress(null);
     render();toast(importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga'));
     return;
   }
@@ -1650,20 +1713,27 @@ function commitCsvImport(){
     return importedSessions.reduce(function(queue,session){
       return queue.then(function(saved){
         if(!isCurrentStorageScope(importScope))return Promise.reject(new Error('La cuenta cambió durante la importación'));
-        return Store.saveSession(session).then(function(persisted){saved.push(persisted);return saved;});
+        return Store.saveSession(session).then(function(persisted){
+          saved.push(persisted);
+          updateCsvImportProgress({phase:'saving',completed:saved.length,total:importedSessions.length});
+          return saved;
+        });
       });
     },Promise.resolve([]));
   };
+  updateCsvImportProgress({phase:'saving',completed:0,total:importedSessions.length});
   render();toast('Importando entrenos…');
   Store.saveProfileNow().then(persistSessions).then(function(savedSessions){
     if(!isCurrentStorageScope(importScope))return;
     var savedById={};
     S.sessions.concat(savedSessions).forEach(function(session){savedById[session.id]=session;});
     S.sessions=Object.keys(savedById).map(function(id){return savedById[id];});
+    updateCsvImportProgress(null);
     render();toast(importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga'));
   }).catch(function(error){
     if(!isCurrentStorageScope(importScope))return;
     console.error('Falló la importación CSV; se intentará revertir lo escrito',error);
+    updateCsvImportProgress({phase:'rollback'});
     S.profile=previousProfile;
     Store.deleteSessions(importedSessions.map(function(session){return session.id;})).catch(function(rollbackError){
       console.error('No se pudieron revertir todos los entrenos de la importación CSV',rollbackError);
@@ -1672,6 +1742,7 @@ function commitCsvImport(){
         console.error('No se pudo restaurar el perfil previo a la importación CSV',rollbackError);
       });
     }).then(function(){
+      updateCsvImportProgress(null);
       render();toast('No se pudo completar la importación CSV; revisa la conexión y vuelve a intentarlo');
     });
   });
@@ -5226,7 +5297,7 @@ function onChange(ev){
   var t = ev.target;
   if(t.dataset.csvImportFormat!==undefined){
     if(!['sobrecarga','lyfta'].includes(t.value)){render();return;}
-    S.csvImportFormat=t.value;S.pendingCsvImport=null;render();return;
+    S.csvImportFormat=t.value;S.pendingCsvImport=null;updateCsvImportProgress(null);render();return;
   }
   if(t.dataset.csvExportFormat!==undefined){
     if(!['sobrecarga','lyfta'].includes(t.value)){render();return;}
@@ -5545,23 +5616,49 @@ function onChange(ev){
   if(t.id === 'csv-file'){
     var csvFile = t.files && t.files[0];
     if(!csvFile) return;
+    if(csvFile.size>MAX_CSV_IMPORT_BYTES){
+      updateCsvImportProgress({phase:'error',message:'El archivo supera el límite de 5 MB.'});
+      t.value='';
+      render();
+      toast('El archivo CSV supera el límite de 5 MB');
+      return;
+    }
     var csvReader = new FileReader();
     csvReader.onload = function(){
-      S.pendingCsvImport=null;
-      try{
-        S.pendingCsvImport=prepareCsvImport(String(csvReader.result),S.csvImportFormat,S.csvImportUnit||currentWeightUnit());
-        render();
-        toast('Revisa la vista previa antes de combinar');
-      }catch(error){
-        console.error('No se pudo procesar el archivo CSV',error);
-        render();
-        toast(error.message==='No se encontraron filas de entrenamiento válidas'
-          ? 'No se encontraron filas compatibles en el CSV'
-          : 'El archivo no coincide con el formato seleccionado');
-      }
       t.value='';
+      updateCsvImportProgress({phase:'processing'});
+      render();
+      setTimeout(function(){
+        S.pendingCsvImport=null;
+        try{
+          S.pendingCsvImport=prepareCsvImport(String(csvReader.result),S.csvImportFormat,S.csvImportUnit||currentWeightUnit());
+          updateCsvImportProgress(null);
+          render();
+          toast('Revisa la vista previa antes de combinar');
+        }catch(error){
+          console.error('No se pudo procesar el archivo CSV',error);
+          var message=error.message==='No se encontraron filas de entrenamiento válidas'
+            ? 'No se encontraron filas compatibles en el CSV'
+            : error.message==='El CSV supera el límite de filas permitido'
+              ? 'El CSV supera el límite de 100.000 filas'
+              : 'El archivo no coincide con el formato seleccionado';
+          updateCsvImportProgress({phase:'error',message:message});
+          render();
+          toast(message);
+        }
+      },0);
     };
-    csvReader.onerror = function(){ toast('No se pudo leer el CSV'); t.value=''; };
+    csvReader.onprogress=function(event){
+      updateCsvImportProgress({phase:'reading',loaded:event.loaded,total:event.lengthComputable?event.total:csvFile.size});
+    };
+    csvReader.onerror = function(){
+      var message='No se pudo leer el archivo CSV.';
+      updateCsvImportProgress({phase:'error',message:message});
+      t.value='';
+      render();
+      toast(message);
+    };
+    updateCsvImportProgress({phase:'reading',loaded:0,total:csvFile.size});
     csvReader.readAsText(csvFile); return;
   }
   if(t.id === 'backup-file'){

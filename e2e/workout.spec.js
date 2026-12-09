@@ -447,7 +447,10 @@ test('importa Lyfta con vista previa y mantiene sesiones y rondas por lado',asyn
   await expect(page.locator('.csv-import-preview')).toContainText('2 entrenos nuevos, 5 series y 3 ejercicios nuevos');
   await expect(page.locator('.csv-import-preview')).toContainText('1 filas inválidas');
   await page.locator('[data-act="csv-import-confirm"]').click();
-  await expect(page.locator('.toast')).toContainText('2 entrenos importados desde Lyfta');
+  await expect.poll(()=>page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    return data.sessions.length;
+  })).toBe(2);
   await page.locator('.tab[data-tab="historial"]').click();
   await expect(page.locator('.history-session-card')).toHaveCount(2);
   await expect(page.locator('.history-session-card').first()).toContainText('Lyfta Torso');
@@ -470,6 +473,94 @@ test('importa Lyfta con vista previa y mantiene sesiones y rondas por lado',asyn
   await expect(page.locator('.csv-import-preview')).toContainText('0 entrenos nuevos');
   await expect(page.locator('.csv-import-preview')).toContainText('2 ya estaban importadas');
   await expect(page.locator('[data-act="csv-import-confirm"]')).toBeDisabled();
+});
+
+test('configura ejercicios Lyfta y omite sesiones normales al reimportarlas',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.tab[data-tab="ajustes"]').click();
+  await page.locator('[data-act="settings-section"][data-section="data"]').click();
+  await page.locator('[data-csv-import-format]').selectOption('lyfta');
+  const csv=[
+    'Title,Date,Duration,Exercise,Superset id,Weight,Reps,Distance,Time,Set Type',
+    'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Bench Press (Barbell),,60,8,,,NORMAL_SET',
+    'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Pullover,,20,10,,,NORMAL_SET',
+    'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Lateral Raise (Dumbbell),,8,12,,,NORMAL_SET'
+  ].join('\n');
+  const file={name:'lyfta.csv',mimeType:'text/csv',buffer:Buffer.from(csv)};
+  await page.locator('#csv-file').setInputFiles(file);
+  await expect(page.locator('.csv-import-preview')).toContainText('1 entrenos nuevos, 3 series y 3 ejercicios nuevos');
+  await page.locator('[data-act="csv-import-confirm"]').click();
+  await expect.poll(()=>page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    return data.sessions.length;
+  })).toBe(1);
+  const imported=await page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    return Object.values(data.profile.exercises).map(exercise=>({
+      name:exercise.name,muscle:exercise.muscle,min:exercise.min,max:exercise.max
+    }));
+  });
+  expect(imported).toEqual(expect.arrayContaining([
+    expect.objectContaining({name:'Bench Press',muscle:'chestMid',min:6,max:10}),
+    expect.objectContaining({name:'Pullover',muscle:'lats',min:8,max:12}),
+    expect.objectContaining({name:'Lateral Raise',muscle:'shoulderLateral',min:8,max:12})
+  ]));
+
+  await page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    data.sessions.forEach(session=>delete session.csvImport);
+    const bench=Object.values(data.profile.exercises).find(exercise=>exercise.name==='Bench Press');
+    bench.muscle='unassigned';
+    bench.min=1;
+    bench.max=20;
+    localStorage.setItem('sobrecarga:data:v1',JSON.stringify(data));
+  });
+  await page.reload();
+  await page.locator('.tab[data-tab="ajustes"]').click();
+  await page.locator('[data-act="settings-section"][data-section="data"]').click();
+  await page.locator('[data-csv-import-format]').selectOption('lyfta');
+  const repairCsv=csv+'\nLyfta Torso,2026-12-09 18:25:15,01:00:00,Bench Press (Barbell),,60,8,,,NORMAL_SET';
+  await page.locator('#csv-file').setInputFiles({
+    name:'lyfta-repair.csv',
+    mimeType:'text/csv',
+    buffer:Buffer.from(repairCsv)
+  });
+  await expect(page.locator('.csv-import-preview')).toContainText('1 entrenos nuevos');
+  await expect(page.locator('.csv-import-preview')).toContainText('1 ya estaban importadas');
+  await page.locator('[data-act="csv-import-confirm"]').click();
+  await expect.poll(()=>page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    return data.sessions.length;
+  })).toBe(2);
+  const repaired=await page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    return Object.values(data.profile.exercises).find(exercise=>exercise.name==='Bench Press');
+  });
+  expect(repaired).toMatchObject({muscle:'chestMid',min:6,max:10});
+});
+
+test('rechaza CSV mayores de 5 MB antes de leerlos',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.tab[data-tab="ajustes"]').click();
+  await page.locator('[data-act="settings-section"][data-section="data"]').click();
+  await expect(page.locator('[data-csv-import-progress]')).toBeHidden();
+  await page.evaluate(()=>{
+    const input=document.querySelector('#csv-file');
+    const originalRead=FileReader.prototype.readAsText;
+    FileReader.prototype.readAsText=function(){window.csvReadAttempted=true;return originalRead.apply(this,arguments);};
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([new Uint8Array(5*1024*1024+1)],'large.csv',{type:'text/csv'}));
+    input.files=transfer.files;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  await expect(page.locator('[data-csv-import-progress]')).toContainText('El archivo supera el límite de 5 MB');
+  expect(await page.evaluate(()=>window.csvReadAttempted)).toBeUndefined();
 });
 
 test('persiste el tema elegido en Ajustes',async({page})=>{
