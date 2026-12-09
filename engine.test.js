@@ -152,7 +152,23 @@ test('el catálogo reconoce alias sin coincidencias parciales y solo completa ej
   assert.equal(context.catalogDefaultsForTest('Lever Alternating Narrow Grip Seated Row').equipment,'machine');
   assert.equal(context.catalogDefaultsForTest('Smith Low Bar Squat').equipment,'machine');
   assert.equal(context.catalogDefaultsForTest('Band front lateral raise').equipment,'band');
-  assert.equal(context.catalogDefaultsForTest('Bent Over Row').equipment,'other');
+  const lyftaEquipment={
+    'Bent Over Row':'barbell',
+    'Drag Curl':'cable',
+    'Incline Bench Press':'barbell',
+    'Incline Triceps Extension':'barbell',
+    'Lateral Raise':'dumbbell',
+    'One Arm Bent-over Row':'dumbbell',
+    'Revers Wrist Curl':'barbell',
+    'Reverse Curl':'barbell',
+    'Reverse Grip Curl':'barbell',
+    'Seated Hammer Curl':'dumbbell',
+    'Triceps Press':'bodyweight',
+    'Triceps Pushdown':'cable'
+  };
+  for(const [name,equipment] of Object.entries(lyftaEquipment)){
+    assert.equal(context.catalogDefaultsForTest(name).equipment,equipment,name);
+  }
   assert.deepEqual(
     [context.catalogDefaultsForTest('Dead Hang Stretch').muscle,context.catalogDefaultsForTest('Dead Hang Stretch').equipment],
     ['unassigned','bodyweight']

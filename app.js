@@ -248,6 +248,21 @@ function catalogExerciseMatch(name){
 }
 function inferEquipment(name){
   var normalizedName=normalizeExerciseAlias(name);
+  var lyftaEquipment={
+    'bent over row':'barbell',
+    'drag curl':'cable',
+    'incline bench press':'barbell',
+    'incline triceps extension':'barbell',
+    'lateral raise':'dumbbell',
+    'one arm bent over row':'dumbbell',
+    'revers wrist curl':'barbell',
+    'reverse curl':'barbell',
+    'reverse grip curl':'barbell',
+    'seated hammer curl':'dumbbell',
+    'triceps press':'bodyweight',
+    'triceps pushdown':'cable'
+  };
+  if(Object.prototype.hasOwnProperty.call(lyftaEquipment,normalizedName))return lyftaEquipment[normalizedName];
   if(/\b(?:lever|smith|sled|assisted|maquina|machine)\b/.test(normalizedName))return 'machine';
   if(/\b(?:polea|cable)\b/.test(normalizedName))return 'cable';
   if(/\b(?:mancuerna|dumbbell)\b/.test(normalizedName))return 'dumbbell';
