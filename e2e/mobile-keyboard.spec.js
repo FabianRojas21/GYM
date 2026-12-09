@@ -1,0 +1,66 @@
+'use strict';
+
+const {test,expect}=require('@playwright/test');
+
+test('mantiene el foco al pasar entre reglas numéricas de un ejercicio en móvil',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('[data-home-start]').click();
+  await page.getByLabel('Añadir ejercicio').fill('Press banca');
+  await page.locator('[data-act="pick"][data-lib="Press banca"]').click();
+  await page.locator('.tab[data-tab="rutinas"]').click();
+  await page.locator('[data-act="library-section"][data-section="ejercicios"]').click();
+  await page.locator('[data-act="toggle-ex"]').filter({hasText:'Press banca'}).click();
+
+  const exercise=page.locator('.exercise-progress-card').filter({hasText:'Press banca'});
+  const increment=exercise.locator('[data-cfg="inc"]');
+  const availableLoad=exercise.locator('[data-cfg="loadStep"]');
+  await page.evaluate(()=>{window.availableLoadInput=document.querySelector('[data-cfg="loadStep"]');});
+  await increment.tap();
+  await increment.press('Control+A');
+  await increment.pressSequentially('3');
+  await availableLoad.tap();
+  await expect(availableLoad).toBeFocused();
+  expect(await page.evaluate(()=>window.availableLoadInput.isConnected)).toBe(true);
+
+  const minReps=exercise.locator('[data-plan-field="repsMin"][data-slot="0"]');
+  const maxReps=exercise.locator('[data-plan-field="repsMax"][data-slot="0"]');
+  await page.evaluate(()=>{window.maxRepsInput=document.querySelector('[data-plan-field="repsMax"][data-slot="0"]');});
+  await availableLoad.press('Control+A');
+  await availableLoad.pressSequentially('2');
+  await minReps.tap();
+  await expect(minReps).toBeFocused();
+  expect(await page.evaluate(()=>window.maxRepsInput.isConnected)).toBe(true);
+
+  await minReps.press('Control+A');
+  await minReps.pressSequentially('8');
+  await maxReps.tap();
+  await expect(maxReps).toBeFocused();
+  expect(await page.evaluate(()=>window.maxRepsInput===document.activeElement)).toBe(true);
+});
+
+test('mantiene el foco al cambiar reglas numéricas dentro del editor de rutina en móvil',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.tab[data-tab="rutinas"]').click();
+  await page.locator('[data-act="library-section"][data-section="rutinas"]').click();
+  await page.locator('[data-act="rut-new"]').first().click();
+  await page.locator('[data-rf="name"]').fill('Rutina móvil');
+  await page.locator('[data-act="rut-add"]').click();
+  await page.getByLabel('Añadir ejercicio').fill('Press banca');
+  await page.locator('[data-act="rpick"][data-lib="Press banca"]').click();
+
+  const increment=page.locator('[data-it="inc"][data-i="0"]');
+  const availableLoad=page.locator('[data-it="loadStep"][data-i="0"]');
+  await page.evaluate(()=>{window.routineLoadInput=document.querySelector('[data-it="loadStep"][data-i="0"]');});
+  await increment.tap();
+  await increment.press('Control+A');
+  await increment.pressSequentially('3');
+  await availableLoad.tap();
+  await expect(availableLoad).toBeFocused();
+  expect(await page.evaluate(()=>window.routineLoadInput.isConnected)).toBe(true);
+});

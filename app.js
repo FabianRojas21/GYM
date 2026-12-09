@@ -5441,6 +5441,12 @@ function onChange(ev){
     var planSlots=planItem&&setPlanFor(planItem), planSlot=planSlots&&planSlots[+t.dataset.slot];
     if(!planItem||!planSlot){render();return;}
     var field=t.dataset.planField;
+    var restorePlanField=function(){
+      var value=field==='targetRir'&&S.profile.settings.mode==='rpe'
+        ? 10-planSlot.targetRir
+        : planSlot[field];
+      t.value=String(value).replace('.',',');
+    };
     if(field==='type'){
       if(!WORK_SET_TYPES.concat(['warmup']).includes(t.value)){render();return;}
       if(planSlot.progression&&!['normal','topset'].includes(t.value)&&
@@ -5460,35 +5466,43 @@ function onChange(ev){
       planSlot.progression=t.checked;
     }else{
       var value=num(t.value);
-      if(value===null){toast('Introduce un valor válido para la serie');render();return;}
+      if(value===null){toast('Introduce un valor válido para la serie');restorePlanField();return;}
       if(field==='targetRir'){
         value=S.profile.settings.mode==='rpe'?10-value:value;
-        if(value<0||value>6){toast('El esfuerzo objetivo debe estar entre RIR 0 y 6');render();return;}
+        if(value<0||value>6){toast('El esfuerzo objetivo debe estar entre RIR 0 y 6');restorePlanField();return;}
         planSlot.targetRir=value;
       }else if(field==='repsMin'||field==='repsMax'){
         value=Math.round(value);
-        if(value<1||value>60){toast('Las repeticiones deben estar entre 1 y 60');render();return;}
+        if(value<1||value>60){toast('Las repeticiones deben estar entre 1 y 60');restorePlanField();return;}
         planSlot[field]=value;
         if(planSlot.repsMin>planSlot.repsMax){
           if(field==='repsMin') planSlot.repsMax=value;
           else planSlot.repsMin=value;
         }
       }else if(field==='loadPercent'){
-        if(value<1||value>200){toast('La carga relativa debe estar entre 1 % y 200 %');render();return;}
+        if(value<1||value>200){toast('La carga relativa debe estar entre 1 % y 200 %');restorePlanField();return;}
         planSlot.loadPercent=value;
       }else if(field==='stages'){
         value=Math.round(value);
         var limits=planSlot.type==='dropset'?[2,6]:[1,4];
-        if(value<limits[0]||value>limits[1]){toast('El número de tramos está fuera del rango permitido');render();return;}
+        if(value<limits[0]||value>limits[1]){toast('El número de tramos está fuera del rango permitido');restorePlanField();return;}
         planSlot.stages=value;
       }else if(field==='reductionPercent'){
-        if(value<1||value>50){toast('La reducción por tramo debe estar entre 1 % y 50 %');render();return;}
+        if(value<1||value>50){toast('La reducción por tramo debe estar entre 1 % y 50 %');restorePlanField();return;}
         planSlot.reductionPercent=value;
       }
     }
     planItem.setPlan=planSlots;syncSetPlanConfig(planItem);
     if(t.dataset.planOwner==='exercise') Store.saveProfile();
-    render();return;
+    if(field==='repsMin'||field==='repsMax'){
+      var slotEditor=t.closest('.set-plan-slot');
+      var companionField=field==='repsMin'?'repsMax':'repsMin';
+      var companionInput=slotEditor&&slotEditor.querySelector('[data-plan-field="'+companionField+'"]');
+      if(companionInput)companionInput.value=String(planSlot[companionField]);
+    }
+    if(field==='type'||field==='progression')render();
+    else restorePlanField();
+    return;
   }
   if(t.dataset.sessionRoutineLink!==undefined){
     var editedSession=S.sessionEdit&&S.sessionEdit.session;
@@ -5858,10 +5872,16 @@ function onChange(ev){
   }
   if(t.dataset.cfg === 'warmupPercent'){
     var exercisePercent = num(t.value), percentExercise = exById(t.dataset.id);
-    if(!percentExercise || exercisePercent === null || exercisePercent < 1 || exercisePercent > 100){ render(); return; }
+    if(!percentExercise)return;
+    if(exercisePercent === null || exercisePercent < 1 || exercisePercent > 100){
+      toast('El porcentaje debe estar entre 1 y 100');
+      t.value=String(warmupSettings(percentExercise).warmupPercents[+t.dataset.k]).replace('.',',');
+      return;
+    }
     percentExercise.warmupPercents = warmupSettings(percentExercise).warmupPercents;
     percentExercise.warmupPercents[+t.dataset.k] = exercisePercent;
-    Store.saveProfile(); render(); return;
+    t.value=String(exercisePercent);
+    Store.saveProfile(); return;
   }
   if(t.dataset.setType !== undefined){
     var setRow = S.draft.entries[+t.dataset.ei] && S.draft.entries[+t.dataset.ei].rows[+t.dataset.ri];
@@ -5906,10 +5926,15 @@ function onChange(ev){
     var it = S.redit.items[+t.dataset.i], k = t.dataset.it;
     if(k === 'progressionMode'){
       if(!it || !['double','weight'].includes(t.value)){ render(); return; }
-      it.progressionMode=t.value; render(); return;
+      it.progressionMode=t.value; return;
     }
     var v0=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(k)?toKg(t.value):num(t.value);
-    if(!it || v0 === null){ render(); return; }
+    if(!it){return;}
+    if(v0 === null){
+      toast('Introduce un valor válido para el ajuste');
+      t.value=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(k)?weightInput(it[k]):String(it[k]).replace('.',',');
+      return;
+    }
     if(k === 'sets'){
       var ns = Math.min(10, Math.max(1, Math.round(v0))), ef = [];
       for(var j=0;j<ns;j++) ef.push(it.efforts[j] !== undefined ? it.efforts[j] : (it.efforts.length ? it.efforts[it.efforts.length-1] : S.profile.settings.targetRir));
@@ -5925,14 +5950,24 @@ function onChange(ev){
     if(k === 'inc') it.inc = Math.min(25, Math.max(0.25, v0));
     if(k === 'loadStep') it.loadStep = Math.min(100, Math.max(0.05, v0));
     if(k === 'maxProgressIncrease') it.maxProgressIncrease = Math.min(100, Math.max(0, v0));
-    render(); return;
+    if(Object.prototype.hasOwnProperty.call(it,k)){
+      t.value=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(k)
+        ? weightInput(it[k])
+        : String(it[k]).replace('.',',');
+    }
+    return;
   }
   if(S.redit && t.dataset.ef !== undefined){
     var it2 = S.redit.items[+t.dataset.i], v1 = num(t.value);
-    if(!it2 || v1 === null){ render(); return; }
+    if(!it2){return;}
+    if(v1 === null){
+      toast('Introduce un valor válido para el esfuerzo');
+      t.value=effInputVal(it2.efforts[+t.dataset.k]);
+      return;
+    }
     var rir = S.profile.settings.mode === 'rpe' ? 10 - v1 : v1;
     it2.efforts[+t.dataset.k] = Math.min(6, Math.max(0, rir));
-    render(); return;
+    return;
   }
   var key = t.dataset.cfg; if(!key && t.dataset.cfg !== 'secondary-muscle') return;
   var ex = exById(t.dataset.id); if(!ex) return;
@@ -5981,8 +6016,12 @@ function onChange(ev){
   }
   if(key === 'bodyweightPercent'){
     var bodyweightPercent=num(t.value);
-    if(bodyweightPercent===null || bodyweightPercent<0 || bodyweightPercent>100){ render(); return; }
-    ex.bodyweightPercent=bodyweightPercent; Store.saveProfile(); render(); return;
+    if(bodyweightPercent===null || bodyweightPercent<0 || bodyweightPercent>100){
+      toast('El porcentaje debe estar entre 0 y 100');
+      t.value=String(ex.bodyweightPercent===undefined?100:ex.bodyweightPercent).replace('.',',');
+      return;
+    }
+    ex.bodyweightPercent=bodyweightPercent; Store.saveProfile(); return;
   }
   if(key === 'unilateral'){
     if(t.value !== 'true' && t.value !== 'false'){ render(); return; }
@@ -6011,7 +6050,11 @@ function onChange(ev){
   }
   var cfgWeight=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(key);
   var v = cfgWeight?toKg(t.value):num(t.value);
-  if(v === null){ render(); return; }
+  if(v === null){
+    toast('Introduce un valor válido para el ajuste');
+    t.value=cfgWeight?weightInput(key==='loadStep'?exerciseLoadStep(ex):ex[key]):String(ex[key]).replace('.',',');
+    return;
+  }
   if(key === 'sets') ex.sets = Math.min(10, Math.max(1, Math.round(v)));
   if(key === 'min'){ ex.min = Math.min(50, Math.max(1, Math.round(v))); if(ex.max <= ex.min) ex.max = ex.min + 1; }
   if(key === 'max'){ ex.max = Math.min(60, Math.max(2, Math.round(v))); if(ex.min >= ex.max) ex.min = ex.max - 1; }
@@ -6023,7 +6066,10 @@ function onChange(ev){
     ex.warmupSets = Math.min(10, Math.max(0, Math.round(v)));
     ex.warmupPercents = warmupSettings(ex).warmupPercents;
   }
-  Store.saveProfile(); render();
+  if(Object.prototype.hasOwnProperty.call(ex,key)){
+    t.value=cfgWeight?weightInput(ex[key]):String(ex[key]).replace('.',',');
+  }
+  Store.saveProfile();
 }
 function onWorkoutKeydown(ev){
   if(ev.key==='Escape'&&S.loadingCalc&&S.loadingCalc.open){
