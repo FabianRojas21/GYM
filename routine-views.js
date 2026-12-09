@@ -33,12 +33,16 @@
 
   function routineEditor(state,helpers){
     var routine=state.redit;
+    var title=routine.id?'Editar rutina':'Nueva rutina';
+    var returnRoutine=state.selectedRoutine&&state.profile.routines&&state.profile.routines[state.selectedRoutine];
     var hasOpenItem=Object.prototype.hasOwnProperty.call(routine,'openItemExId');
     var openItemExId=hasOpenItem?routine.openItemExId:(routine.items[0]&&routine.items[0].exId);
     if(openItemExId&&!routine.items.some(function(item){return item.exId===openItemExId;})){
       openItemExId=routine.items.length?routine.items[0].exId:null;
     }
-    var output='<div class="routine-editor"><div class="head-row"><h2>'+(routine.id?'Editar rutina':'Nueva rutina')+'</h2></div>';
+    var output='<div class="routine-editor"><div class="detail-page-header routine-editor-header">'+
+      '<button class="text-button detail-page-back" data-act="rut-back" aria-label="Volver a la rutina">‹</button>'+
+      '<div class="detail-page-title"><h2>'+title+'</h2><small>'+helpers.esc(returnRoutine?returnRoutine.name:'Biblioteca')+'</small></div></div>';
     output+='<section class="card routine-editor-settings"><div class="field"><label class="lab" for="r-name">Nombre de la rutina</label>'+
       '<input id="r-name" class="txt" type="text" data-rf="name" autocomplete="off" placeholder="Por ejemplo Empuje A" value="'+helpers.esc(routine.name)+'"></div>'+
       '<div class="field"><label class="lab" for="r-program">Programa</label><select id="r-program" class="txt" data-routine-program><option value="">Sin programa</option>'+

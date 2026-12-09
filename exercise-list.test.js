@@ -35,16 +35,18 @@ test('exercise list sorts by latest activity, hides archived items and displays 
   assert.ok(!html.includes('Archivado'));
   assert.match(html,/Próximo: 50 kg × 10 · 9 · 8/);
   assert.match(html,/Sin registros todavía/);
-  assert.match(html,/Ver progreso y ajustes/);
+  assert.match(html,/data-act="exercise-open"/);
+  assert.match(html,/Ver progreso y editar reglas/);
 });
 
-test('expanded exercise delegates detail rendering and exposes accessible toggle state',()=>{
+test('opening an exercise uses a dedicated detail view with its editing controls',()=>{
   const html=render({profile:{exercises:helpers.exercises},openEx:'press'},helpers);
-  assert.match(html,/class="card exercise-progress-card is-open"/);
-  assert.match(html,/data-act="toggle-ex" data-id="press" aria-expanded="true"/);
-  assert.match(html,/Ocultar detalles/);
+  assert.match(html,/class="detail-page exercise-detail-page"/);
+  assert.match(html,/data-act="exercise-back"/);
+  assert.match(html,/<h2>Press banca<\/h2>/);
+  assert.doesNotMatch(html,/data-act="exercise-open"/);
   assert.match(html,/<div class="details">press<\/div>/);
-  assert.match(html,/<div class="progress"><\/div>/);
+  assert.match(html,/Próximo: 50 kg × 10 · 9 · 8/);
 });
 
 test('exercise search filters by name or helper-provided catalog metadata',()=>{

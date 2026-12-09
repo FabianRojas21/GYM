@@ -462,7 +462,7 @@ var S = {
   draftSaveState:'saved', historyQuery:'', historyRange:'all',
   profile:defaultProfile(), sessions:[], draft:loadDraft(),
   tab:'hoy', picker:false, pkMode:'day', openEx:null, openCfg:null, confirm:null, justSaved:null, redit:null,
-  librarySection:'programas', libraryQuery:'', selectedProgram:null, selectedRoutine:null, pedit:null, profileSection:'resumen', settingsSection:'home', exerciseSort:'recent', measurementForm:false, collapsedEntries:new Set(), substitutionFilters:{},screenAwake:false,
+  librarySection:'programas', libraryQuery:'', selectedProgram:null, selectedRoutine:null, pedit:null, historyDetailId:null, profileSection:'resumen', settingsSection:'home', exerciseSort:'recent', measurementForm:false, collapsedEntries:new Set(), substitutionFilters:{},screenAwake:false,
   restEndsAt:loadRestEnd(), restOwner:loadRestOwner(), pendingImport:null, pendingCsvImport:null,
   csvImportFormat:'sobrecarga', csvExportFormat:'sobrecarga', csvImportProgress:null,
   pendingRoutine:null, sessionEdit:null, finishSaving:false, goalNew:false, progressMetric:'estimated', anomalySignature:'', pendingSubstitution:null, simpleWorkoutMode:false, loadingCalc:null
@@ -501,6 +501,7 @@ function setStorageScope(userId){
   S.confirm=null;
   S.redit=null;
   S.pedit=null;
+  S.historyDetailId=null;
   S.sessionEdit=null;
   S.pendingImport=null;
   S.pendingCsvImport=null;
@@ -3184,7 +3185,7 @@ function saveSessionEdit(){
       toast('El entreno se actualizó en la cuenta, pero no se pudo guardar la copia local');
     }
     createAutoBackup();
-    S.sessionEdit = null; render(); toast('Entrenamiento actualizado');
+    S.sessionEdit = null; render(); window.scrollTo(0,0); toast('Entrenamiento actualizado');
   }).catch(function(error){
     if(!isCurrentStorageScope(editScope)) return;
     if(S.sessionEdit && S.sessionEdit.id === updated.id){
@@ -3782,6 +3783,15 @@ function viewEj(){
   });
 }
 function viewHist(){
+  var editingSession=S.sessionEdit&&(S.sessions.find(function(session){return session.id===S.sessionEdit.id;})||S.sessionEdit.session);
+  if(editingSession){
+    return '<div class="detail-page history-session-edit-page"><div class="detail-page-header">'+
+      '<button class="text-button detail-page-back" data-act="session-edit-cancel" aria-label="Volver al entreno">‹</button>'+
+      '<div class="detail-page-title"><h2>Editar entreno</h2><small>'+esc(dFmt(editingSession.date,{weekday:'long',day:'numeric',month:'long'}))+'</small></div></div>'+
+      sessionEditorHtml(editingSession)+'</div>';
+  }
+  var selectedSession=S.historyDetailId&&S.sessions.find(function(session){return session.id===S.historyDetailId;});
+  if(selectedSession) return historySessionDetailHtml(selectedSession);
   var total=S.sessions.length;
   var ss=filteredHistorySessions();
   var out = '<div class="head-row"><h2>Historial</h2><span class="num muted" id="history-count">' + ss.length + ' de ' + total + ' entreno' + (total === 1 ? '' : 's') + '</span></div>';
@@ -3962,21 +3972,38 @@ function historyCardHtml(s){
       });
     });
     var quickMetrics='<small class="history-session-metrics"><span>Máx. '+(peakWeight===null?'—':esc(weightText(peakWeight)))+'</span><span>Volumen '+esc(volumeText(sessionStatsValue.volume))+' '+weightUnitLabel()+'·reps</span><span>'+sessionStatsValue.effectiveSets+' efectivas</span></small>';
-    var body = s.entries.map(function(e){
+    var duration = Number(s.durationMs) > 0 ? humanDuration(s.durationMs) : 'Sin duración';
+    return '<article class="card history-session-card" data-history-session="'+esc(s.id)+'"><button type="button" class="history-session-summary" data-act="history-session-open" data-id="'+esc(s.id)+'" aria-label="Ver entreno del '+esc(dFmt(s.date, {weekday:'long', day:'numeric', month:'long'}))+'"><span><strong>' + esc(dFmt(s.date, {weekday:'long', day:'numeric', month:'long'})) + '</strong>' +
+      '<small class="history-session-meta"><span>' + s.entries.length + ' ejercicio' + (s.entries.length === 1 ? '' : 's') + '</span><span>' + total + ' series</span><span>' + duration + '</span>' + (s.routineName ? '<span>' + esc(s.routineName) + '</span>' : '') + (s.demo ? '<span>ejemplo</span>' : '') + '</small>'+quickMetrics+'</span><span class="history-session-chevron" aria-hidden="true">›</span></button></article>';
+}
+function historySessionExercisesHtml(s){
+    return s.entries.map(function(e){
       var rests=e.sets.map(function(set){ return set.restMs; }).filter(function(value){ return Number(value)>0; });
       var avg=rests.length ? Math.round(rests.reduce(function(sum,value){ return sum+Number(value); },0)/rests.length/1000) : 0;
       return '<div class="history-exercise"><strong>' + esc(exName(e.exId)) + '</strong><div class="small muted">' + esc(setsText(e.sets, true)) + (avg ? ' · descanso medio ' + humanDuration(avg*1000) : '') + '</div>'+entryTypeBreakdownHtml(e,s.date)+'</div>';
     }).join('');
-    var editing = S.sessionEdit && S.sessionEdit.id === s.id;
-    var duration = Number(s.durationMs) > 0 ? humanDuration(s.durationMs) : 'Sin duración';
-    return '<details class="card history-session-card" data-history-session="'+esc(s.id)+'"'+(editing||S.confirm==='sess:'+s.id?' open':'')+'><summary class="history-session-summary"><span><strong>' + esc(dFmt(s.date, {weekday:'long', day:'numeric', month:'long'})) + '</strong>' +
-      '<small class="history-session-meta"><span>' + s.entries.length + ' ejercicio' + (s.entries.length === 1 ? '' : 's') + '</span><span>' + total + ' series</span><span>' + duration + '</span>' + (s.routineName ? '<span>' + esc(s.routineName) + '</span>' : '') + (s.demo ? '<span>ejemplo</span>' : '') + '</small>'+quickMetrics+'</span><span class="history-session-chevron" aria-hidden="true">⌄</span></summary><div class="history-session-content">' +
-      '<div class="list history-exercises">' + body + '</div>' +
-      (editing ? sessionEditorHtml(s) : '<div class="row history-actions"><button class="btn ghost sm" data-act="session-edit" data-id="' + esc(s.id) + '">Editar entrenamiento</button>' +
-        (!s.demo ? '<button class="btn ghost sm" data-act="session-make-routine" data-id="' + esc(s.id) + '">Guardar como rutina</button>' : '') +
-        (S.confirm === 'sess:' + s.id
-          ? '<button class="btn danger sm" data-act="del-sess-ok" data-id="' + esc(s.id) + '">Confirmar: borrar entreno</button>'
-          : '<button class="btn ghost sm" data-act="del-sess" data-id="' + esc(s.id) + '">Borrar</button>') + '</div>') + '</div></details>';
+}
+function historySessionDetailHtml(s){
+    var stats=sessionStats(s), peakWeight=null;
+    s.entries.forEach(function(entry){
+      entry.sets.forEach(function(set){
+        if(validWeight(set.w)&&(peakWeight===null||Number(set.w)>peakWeight)) peakWeight=Number(set.w);
+      });
+    });
+    var dateLabel=dFmt(s.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    var duration=Number(s.durationMs)>0?humanDuration(s.durationMs):'Sin duración';
+    var confirmDelete=S.confirm==='sess:'+s.id;
+    return '<div class="detail-page history-session-detail" data-session-detail="'+esc(s.id)+'"><div class="detail-page-header">'+
+      '<button class="text-button detail-page-back" data-act="history-detail-back" aria-label="Volver al historial">‹</button>'+
+      '<div class="detail-page-title"><h2>'+(s.routineName?esc(s.routineName):'Entrenamiento')+'</h2><small>'+esc(dateLabel)+'</small></div>'+
+      '<button class="btn sm" data-act="session-edit" data-id="'+esc(s.id)+'">Editar</button></div>'+
+      '<section class="card history-detail-overview"><div><strong>'+esc(s.routineName||'Entrenamiento')+'</strong><span>'+s.entries.length+' ejercicio'+(s.entries.length===1?'':'s')+' · '+duration+'</span></div>'+
+      '<div class="history-detail-stats"><div><span>Peso máximo</span><strong>'+(peakWeight===null?'—':esc(weightText(peakWeight)))+'</strong></div>'+
+      '<div><span>Volumen</span><strong>'+esc(volumeText(stats.volume))+' '+weightUnitLabel()+'·reps</strong></div>'+
+      '<div><span>Series efectivas</span><strong>'+stats.effectiveSets+'</strong></div></div></section>'+
+      '<section class="history-detail-exercises"><h3>Ejercicios</h3><div class="history-exercises">'+historySessionExercisesHtml(s)+'</div></section>'+
+      '<div class="row history-actions">'+(!s.demo?'<button class="btn ghost sm" data-act="session-make-routine" data-id="'+esc(s.id)+'">Guardar como rutina</button>':'')+
+      (confirmDelete?'<span class="small warn-text">¿Borrar este entreno? Esta acción no se puede deshacer.</span><button class="btn danger sm" data-act="del-sess-ok" data-id="'+esc(s.id)+'">Confirmar borrado</button><button class="btn ghost sm" data-act="del-sess-cancel">Cancelar</button>':'<button class="btn ghost sm" data-act="del-sess" data-id="'+esc(s.id)+'">Borrar entreno</button>')+'</div></div>';
 }
 function historyListHtml(matches){
   if(!matches.length) return historyEmptyHtml();
@@ -4877,8 +4904,8 @@ function onClick(ev){
       delete S.profile.programs[t.dataset.id];
       if(S.profile.activeProgramId===t.dataset.id) S.profile.activeProgramId=null;
       S.selectedProgram = null; S.confirm = null; Store.saveProfile(); render(); toast('Programa borrado; sus rutinas siguen en la biblioteca'); break;
-    case 'rut-detail': S.selectedRoutine = t.dataset.id; render(); break;
-    case 'routine-back': S.selectedRoutine = null; render(); break;
+    case 'rut-detail': S.selectedRoutine = t.dataset.id; render(); window.scrollTo(0,0); break;
+    case 'routine-back': S.selectedRoutine = null; render(); window.scrollTo(0,0); break;
     case 'routine-activate': activateRoutine(t.dataset.id); break;
     case 'start': S.picker = true; render(); var q = $('#pk-q'); if(q){ q.focus(); q.scrollIntoView({block:'center'}); } break;
     case 'workout-simple-toggle':
@@ -4926,9 +4953,10 @@ function onClick(ev){
     case 'rut-edit':
       var rr = S.profile.routines[t.dataset.id];
       var editItems = routineItemsForEdit(rr);
-      S.selectedRoutine = null; S.redit = {id:rr.id, name:rr.name, items:editItems, pick:false, programId:rr.programId || ''}; render(); window.scrollTo(0, 0); break;
+      S.redit = {id:rr.id, name:rr.name, items:editItems, pick:false, programId:rr.programId || ''}; render(); window.scrollTo(0, 0); break;
     case 'rut-duplicate': duplicateRoutine(t.dataset.id); break;
-    case 'rut-cancel': S.redit = null; render(); break;
+    case 'rut-back':
+    case 'rut-cancel': S.redit = null; render(); window.scrollTo(0,0); break;
     case 'rut-save': saveRoutine(); break;
     case 'rut-add': S.redit.pick = true; render(); var q2 = $('#pk-q'); if(q2){ q2.focus(); q2.scrollIntoView({block:'center'}); } break;
     case 'routine-item-toggle':
@@ -5158,7 +5186,8 @@ function onClick(ev){
       var homeStart=$('[data-home-start]');
       if(homeStart) homeStart.focus();
       break;
-    case 'toggle-ex': S.openEx = S.openEx === t.dataset.id ? null : t.dataset.id; S.confirm = null; render(); break;
+    case 'exercise-open': S.openEx = t.dataset.id; S.confirm = null; render(); window.scrollTo(0,0); break;
+    case 'exercise-back': S.openEx = null; S.confirm = null; render(); window.scrollTo(0,0); break;
     case 'progress-metric': if(['weight','estimated','volume'].includes(t.dataset.metric)){ S.progressMetric=t.dataset.metric; render(); } break;
     case 'archive': S.confirm = 'arch:' + t.dataset.id; render(); break;
     case 'archive-ok': S.profile.exercises[t.dataset.id].archived = true; S.draft.entries = S.draft.entries.filter(function(en){ return en.exId !== t.dataset.id; }); saveDraft(); Store.saveProfile(); S.confirm = null; S.openEx = null; render(); break;
@@ -5168,16 +5197,20 @@ function onClick(ev){
       deleteSession(deleteId).then(function(deleted){
         if(!deleted){ render(); return; }
         if(S.sessionEdit && S.sessionEdit.id===deleteId) S.sessionEdit=null;
+        if(S.historyDetailId===deleteId) S.historyDetailId=null;
         S.confirm=null; render(); toast('Entreno borrado');
       }).catch(function(error){ console.error('No se pudo borrar el entreno',error); render(); });
       break;
+    case 'del-sess-cancel': S.confirm=null; render(); break;
+    case 'history-session-open': S.historyDetailId=t.dataset.id; S.confirm=null; render(); window.scrollTo(0,0); break;
+    case 'history-detail-back': S.historyDetailId=null; S.confirm=null; render(); window.scrollTo(0,0); break;
     case 'session-edit':
       var editSession = S.sessions.find(function(s){ return s.id === t.dataset.id; });
       if(editSession){
         var editDuration = Math.max(0, Math.floor((Number(editSession.durationMs) || 0) / 60000));
         var editableSession=prepareSessionForEdit(editSession);
         S.sessionEdit = {id:editSession.id, session:editableSession, date:editSession.date, hours:String(Math.floor(editDuration / 60)), minutes:String(editDuration % 60), saving:false, addPicker:false, confirmEntry:null, collapsedEntries:new Set()};
-        S.confirm = null; render();
+        S.historyDetailId=editSession.id; S.confirm = null; render(); window.scrollTo(0,0);
       }
       break;
     case 'session-toggle-entry':
@@ -5206,7 +5239,7 @@ function onClick(ev){
       }
       break;
     case 'session-edit-save': saveSessionEdit(); break;
-    case 'session-edit-cancel': S.sessionEdit = null; render(); break;
+    case 'session-edit-cancel': S.sessionEdit = null; render(); window.scrollTo(0,0); break;
     case 'session-conflict-reload':
       if(S.sessionEdit && S.sessionEdit.conflict){
         var remote=S.sessionEdit.conflict.remoteSession || S.sessions.find(function(s){ return s.id===S.sessionEdit.id; });

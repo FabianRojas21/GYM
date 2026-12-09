@@ -1384,8 +1384,10 @@ test('la lista de progreso de ejercicios se renderiza desde su módulo', () => {
   const exerciseList=fs.readFileSync('./exercise-list.js','utf8');
   assert.match(app,/return ExerciseList\.render\(S,/);
   assert.match(app,/var ExerciseList = SobrecargaExerciseList/);
-  assert.match(exerciseList,/class="card exercise-progress-card'\+\(open\?' is-open':''\)/);
-  assert.match(exerciseList,/data-act="toggle-ex"/);
+  assert.match(exerciseList,/class="card exercise-progress-card"/);
+  assert.match(exerciseList,/class="detail-page exercise-detail-page"/);
+  assert.match(exerciseList,/data-act="exercise-open"/);
+  assert.match(exerciseList,/data-act="exercise-back"/);
   assert.match(fs.readFileSync('./index.html','utf8'),/exercise-list\.js\?v=__BUILD_ID__/);
   assert.match(fs.readFileSync('./sw.js','utf8'),/exercise-list\.js/);
 });
@@ -1529,8 +1531,8 @@ test('la interfaz de entrenamiento e historial expone ayudas rápidas y filtros'
   assert.match(settings,/class="row settings-data-actions"/);
   assert.match(styles,/\.profile-nav\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(app,/return ExerciseList\.render\(S,/);
-  assert.match(exerciseList,/aria-expanded=/);
-  assert.match(exerciseList,/Ver progreso y ajustes/);
+  assert.match(exerciseList,/class="detail-page exercise-detail-page"/);
+  assert.match(exerciseList,/Ver progreso y editar reglas/);
   assert.match(styles,/\.exercise-expand-icon\{[^}]*transition:transform/);
   assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.history-actions\{display:grid/);
   assert.match(app,/case 'finish-set':[\s\S]*?startRest\(finishRestSeconds, finishRow\.restToken\)/);

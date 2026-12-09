@@ -57,6 +57,8 @@ test('routine editor renders the existing exercise controls and actions',()=>{
     profile:{settings:{mode:'rir',targetRir:2},programs:{p1:{name:'Fuerza'}}}
   },helpers);
   assert.match(html,/Editar rutina/);
+  assert.match(html,/class="detail-page-header routine-editor-header"/);
+  assert.match(html,/data-act="rut-back" aria-label="Volver a la rutina"/);
   assert.match(html,/data-rf="name"/);
   assert.match(html,/data-routine-program/);
   assert.match(html,/data-it="warmupMode"/);

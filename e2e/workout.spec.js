@@ -48,11 +48,23 @@ test('registra y termina un entrenamiento desde el flujo móvil',async({page})=>
   await page.locator('.tab[data-tab="historial"]').click();
   const savedWorkout=page.locator('[data-history-session]').first();
   await expect(page.locator('.history-month-heading')).toBeVisible();
-  await expect(savedWorkout).not.toHaveAttribute('open','');
-  await savedWorkout.locator('summary').click();
-  await expect(savedWorkout).toContainText('Press banca');
-  await expect(savedWorkout.locator('.history-session-metrics')).toContainText('Volumen');
-  await expect(savedWorkout.locator('.history-session-metrics')).toContainText('efectivas');
+  await savedWorkout.locator('.history-session-summary').click();
+  await expect(page.locator('.history-session-detail')).toContainText('Press banca');
+  await expect(page.locator('.history-detail-stats')).toContainText('Volumen');
+  await expect(page.locator('.history-detail-stats')).toContainText('efectivas');
+  await page.locator('.history-session-detail [data-act="session-edit"]').click();
+  await expect(page.locator('.history-session-edit-page')).toBeVisible();
+  await expect(page.locator('[data-session-meta="date"]')).toBeVisible();
+  await page.locator('.history-session-edit-page .detail-page-back').click();
+  await expect(page.locator('.history-session-detail')).toBeVisible();
+  await page.locator('.history-session-detail [data-act="session-make-routine"]').click();
+  await expect(page.locator('.routine-editor-header')).toBeVisible();
+  await page.locator('.routine-editor-header [data-act="rut-back"]').click();
+  await page.locator('[data-act="library-section"][data-section="ejercicios"]').click();
+  await page.getByRole('button',{name:'Ver y editar Press banca'}).click();
+  await expect(page.locator('.exercise-detail-page')).toContainText('Reglas de este ejercicio');
+  await page.locator('.exercise-detail-page [data-act="exercise-back"]').click();
+  await expect(page.locator('[data-act="exercise-open"]')).toBeVisible();
   const viewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
 });
@@ -267,8 +279,8 @@ test('muestra la recomendación de progresión del ejercicio guardado',async({pa
   await page.locator('.tab[data-tab="rutinas"]').click();
   await page.setViewportSize({width:1280,height:900});
   await page.locator('[data-act="library-section"][data-section="ejercicios"]').click();
-  await page.locator('[data-act="toggle-ex"]').filter({hasText:'Press banca'}).click();
-  const exercise=page.locator('.exercise-progress-card').filter({hasText:'Press banca'});
+  await page.locator('[data-act="exercise-open"]').filter({hasText:'Press banca'}).click();
+  const exercise=page.locator('.exercise-detail-page');
   await expect(exercise).toContainText('Próximo:');
   await expect(exercise).toContainText('Sumar reps');
   await expect(exercise.locator('.weight-setting-help')).toHaveCount(4);
@@ -304,6 +316,8 @@ test('crea y abre una rutina desde la biblioteca',async({page})=>{
   await page.locator('[data-act="rut-edit"][aria-label="Editar rutina"]').click();
   await expect(page.getByRole('heading',{name:'Editar rutina'})).toBeVisible();
   await page.locator('[data-act="rut-cancel"]').click();
+  await expect(page.getByRole('heading',{name:'Rutina E2E'})).toBeVisible();
+  await page.locator('[data-act="routine-back"]').click();
   const search=page.locator('[data-library-search]');
   await expect(search).toBeVisible();
   await search.fill('Rutina E2E');
@@ -436,7 +450,7 @@ test('guarda una plantilla drop set por ejercicio con tramos y reducción',async
   await page.locator('[data-act="pick"][data-lib="Press banca"]').click();
   await page.locator('.tab[data-tab="rutinas"]').click();
   await page.locator('[data-act="library-section"][data-section="ejercicios"]').click();
-  await page.locator('[data-act="toggle-ex"]').filter({hasText:'Press banca'}).click();
+  await page.locator('[data-act="exercise-open"]').filter({hasText:'Press banca'}).click();
 
   await page.locator('[data-plan-add][data-id]').selectOption('dropset');
   await expect(page.locator('[data-plan-field="stages"][data-id]')).toHaveValue('3');
@@ -513,8 +527,8 @@ test('importa Lyfta con vista previa y mantiene sesiones y rondas por lado',asyn
   await page.locator('.tab[data-tab="historial"]').click();
   await expect(page.locator('.history-session-card')).toHaveCount(2);
   await expect(page.locator('.history-session-card').first()).toContainText('Lyfta Torso');
-  await page.locator('.history-session-card').first().locator('summary').click();
-  await expect(page.locator('.history-session-card').first()).toContainText('Back-off');
+  await page.locator('.history-session-card').first().locator('.history-session-summary').click();
+  await expect(page.locator('.history-session-detail')).toContainText('Back-off');
   await page.locator('.tab[data-tab="ajustes"]').click();
   await page.locator('[data-act="settings-section"][data-section="data"]').click();
   await page.locator('[data-csv-export-format]').selectOption('lyfta');

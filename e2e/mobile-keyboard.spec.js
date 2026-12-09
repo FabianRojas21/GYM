@@ -12,9 +12,9 @@ test('mantiene el foco al pasar entre reglas numéricas de un ejercicio en móvi
   await page.locator('[data-act="pick"][data-lib="Press banca"]').click();
   await page.locator('.tab[data-tab="rutinas"]').click();
   await page.locator('[data-act="library-section"][data-section="ejercicios"]').click();
-  await page.locator('[data-act="toggle-ex"]').filter({hasText:'Press banca'}).click();
+  await page.locator('[data-act="exercise-open"]').filter({hasText:'Press banca'}).click();
 
-  const exercise=page.locator('.exercise-progress-card').filter({hasText:'Press banca'});
+  const exercise=page.locator('.exercise-detail-page');
   await expect(exercise.locator('[data-plan-field="repsMin"]').first()).toBeVisible();
   await expect(exercise.locator('[data-cfg="inc"]').first()).toBeHidden();
   await exercise.locator('.exercise-advanced-settings > summary').first().tap();
