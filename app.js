@@ -246,22 +246,29 @@ function catalogExerciseMatch(name){
   });
   return candidates[0] || null;
 }
+function inferEquipment(name){
+  var normalizedName=normalizeExerciseAlias(name);
+  if(/\b(?:lever|smith|sled|assisted|maquina|machine)\b/.test(normalizedName))return 'machine';
+  if(/\b(?:polea|cable)\b/.test(normalizedName))return 'cable';
+  if(/\b(?:mancuerna|dumbbell)\b/.test(normalizedName))return 'dumbbell';
+  if(/\b(?:barra|barbell)\b/.test(normalizedName))return 'barbell';
+  if(/\bband\b/.test(normalizedName))return 'band';
+  if(/\b(?:push up|pushup|pull up|pullup|chin up|chinup|dip|dips|plank|dead hang|captains chair)\b/.test(normalizedName))return 'bodyweight';
+  return 'other';
+}
 function catalogExerciseDefaults(name){
   var match = catalogExerciseMatch(name);
   if(!match){
     var primary = inferPrimaryMuscle(name);
-    if(!primary) return null;
-    var inferredEquipment = /polea|cable/.test(normalizeExerciseAlias(name)) ? 'cable'
-      : /maquina|machine/.test(normalizeExerciseAlias(name)) ? 'machine'
-        : /barra|barbell/.test(normalizeExerciseAlias(name)) ? 'barbell'
-          : /mancuerna|dumbbell/.test(normalizeExerciseAlias(name)) ? 'dumbbell'
-            : 'other';
-    return {
+    var inferredEquipment=inferEquipment(name);
+    if(!primary&&inferredEquipment==='other') return null;
+    var inferred={
       sets:3, min:8, max:12, inc:2.5,
-      equipment:inferredEquipment, muscle:primary,
-      secondaryMuscles:SobrecargaEngine.inferSecondaryMuscles(primary,name),
-      muscleMapping:'suggested'
+      equipment:inferredEquipment, muscle:primary||'unassigned',
+      secondaryMuscles:primary?SobrecargaEngine.inferSecondaryMuscles(primary,name):[]
     };
+    if(primary)inferred.muscleMapping='suggested';
+    return inferred;
   }
   var libraryDefaults = LIB.filter(function(item){ return normalizeExerciseAlias(item.name) === normalizeExerciseAlias(match.name); })[0];
   return {
@@ -1209,6 +1216,11 @@ function syncSetPlanConfig(item){
 function setPlanEditorHtml(item, owner, index){
   var slots=setPlanFor(item), mode=S.profile.settings.mode, weightTypes=['normal','topset','warmup','backoff','dropset','restpause'];
   var ownerAttrs=owner==='routine'?'data-plan-owner="routine" data-i="'+index+'"':'data-plan-owner="exercise" data-id="'+esc(item.id)+'"';
+  var bulkBasis=slots.filter(function(slot){return slot.type!=='warmup';}).filter(function(slot){return slot.progression;})[0]||
+    slots.filter(function(slot){return slot.type!=='warmup';})[0];
+  var bulkRange=bulkBasis
+    ? '<div class="plan-bulk-range"><div class="fields"><label class="field"><span class="lab">Mínimo de reps</span><input class="txt" type="number" min="1" max="60" step="1" inputmode="numeric" data-plan-bulk-min value="'+bulkBasis.repsMin+'"></label><label class="field"><span class="lab">Máximo de reps</span><input class="txt" type="number" min="1" max="60" step="1" inputmode="numeric" data-plan-bulk-max value="'+bulkBasis.repsMax+'"></label><button class="btn ghost" data-act="plan-apply-reps" '+ownerAttrs+'>Aplicar rango a las series de trabajo</button></div><p class="small muted">Solo cambia las repeticiones de las series de trabajo. Conserva tipo, RIR/RPE, carga, progresión y aproximaciones.</p></div>'
+    : '';
   var rows=slots.map(function(slot,slotIndex){
     var attrs=ownerAttrs+' data-slot="'+slotIndex+'"';
     var typeOptions=Object.keys(SET_TYPES).map(function(type){
@@ -1231,7 +1243,7 @@ function setPlanEditorHtml(item, owner, index){
       '<button class="mini" data-act="plan-remove" '+attrs+(slots.length<=1?' disabled':'')+' aria-label="Quitar serie">×</button></div></div>'+controls+'</div>';
   }).join('');
   var options=weightTypes.map(function(type){return '<option value="'+type+'">'+SET_TYPES[type]+'</option>';}).join('');
-  return '<fieldset class="field set-plan-editor"><legend class="lab">Secuencia de series</legend><p class="small muted">Cada fila es una serie de trabajo; solo las marcadas guían la progresión. Las aproximaciones no cuentan. Puedes ordenarlas y configurar objetivos propios.</p>'+
+  return '<fieldset class="field set-plan-editor"><legend class="lab">Secuencia de series</legend><p class="small muted">Cada fila es una serie de trabajo; solo las marcadas guían la progresión. Las aproximaciones no cuentan. Puedes ordenarlas y configurar objetivos propios.</p>'+bulkRange+
     rows+'<label class="field"><span class="lab">Añadir serie</span><select class="txt" data-plan-add '+ownerAttrs+'><option value="">Elegir tipo…</option>'+options+'</select></label></fieldset>';
 }
 function planSetRows(item, plan){
@@ -1505,6 +1517,22 @@ function restoreBackup(){
 }
 var MAX_CSV_IMPORT_BYTES=5*1024*1024;
 var MAX_CSV_IMPORT_ROWS=100000;
+function lyftaWorkSetCount(entry){
+  var count=0,pairs=Object.create(null);
+  (entry.sets||[]).forEach(function(set){
+    if(set.type==='warmup')return;
+    if((set.side==='left'||set.side==='right')&&Number.isInteger(set.pair)){
+      var pair=pairs[set.pair]||(pairs[set.pair]={});
+      pair[set.side]=true;
+      return;
+    }
+    count++;
+  });
+  Object.keys(pairs).forEach(function(pairId){
+    if(pairs[pairId].left&&pairs[pairId].right)count++;
+  });
+  return count;
+}
 function csvCell(value){ return Csv.csvCell(value); }
 function csvImportProgressLabel(progress){
   if(!progress)return '';
@@ -1632,6 +1660,7 @@ function prepareCsvImport(text,source,weightUnit){
   var parsed=source==='lyfta'?Csv.parseLyfta(text,weightUnit,MAX_CSV_IMPORT_ROWS):ownCsvSessions(parseCsv(text,MAX_CSV_IMPORT_ROWS));
   if(!parsed.sessions.length)throw new Error('No se encontraron filas de entrenamiento válidas');
   var nextProfile=clone(S.profile),exerciseIds=Object.keys(nextProfile.exercises),newExerciseCount=0;
+  var historicalSetCounts=Object.create(null),unassignedMuscles=Object.create(null),unknownEquipment=Object.create(null);
   var importExerciseName=function(name){
     var value=String(name||'').trim();
     return source==='lyfta'?value.replace(/\s*\([^()]*\)\s*$/,'').trim()||value:value;
@@ -1660,6 +1689,9 @@ function prepareCsvImport(text,source,weightUnit){
           if(Array.isArray(defaults.secondaryMuscles))existing.secondaryMuscles=defaults.secondaryMuscles.slice();
           if(defaults.muscleMapping)existing.muscleMapping=defaults.muscleMapping;
         }
+        if(existing.equipment==='other'&&defaults.equipment&&defaults.equipment!=='other'){
+          existing.equipment=defaults.equipment;
+        }
         if(Number(existing.min)===1&&Number(existing.max)===20){
           existing.min=defaults.min;existing.max=defaults.max;
         }
@@ -1673,10 +1705,23 @@ function prepareCsvImport(text,source,weightUnit){
   };
   var importedSessions=[],duplicateCount=0;
   parsed.sessions.forEach(function(sourceSession){
+    var sessionWorkCounts=Object.create(null);
     var entries=sourceSession.entries.map(function(sourceEntry){
       var exercise=findExercise(sourceEntry.name);
+      if(source==='lyfta'){
+        var workSetCount=lyftaWorkSetCount(sourceEntry);
+        if(workSetCount)sessionWorkCounts[exercise.id]=(sessionWorkCounts[exercise.id]||0)+workSetCount;
+        if(muscleId(exercise)==='unassigned')unassignedMuscles[sourceEntry.name]=true;
+        if(exerciseEquipment(exercise)==='other')unknownEquipment[sourceEntry.name]=true;
+      }
       return {exId:exercise.id,sets:sourceEntry.sets.map(function(set){return Object.assign({},set);}),
         unilateral:!!exercise.unilateral||!!sourceEntry.unilateral||SobrecargaEngine.isUnilateralEntry(sourceEntry)};
+    });
+    Object.keys(sessionWorkCounts).forEach(function(exerciseId){
+      var count=sessionWorkCounts[exerciseId],byCount=historicalSetCounts[exerciseId]||(historicalSetCounts[exerciseId]=Object.create(null));
+      var sample=byCount[count]||(byCount[count]={sessions:0,lastSession:0});
+      sample.sessions++;
+      sample.lastSession=Math.max(sample.lastSession,Number(sourceSession.startedAt)||0);
     });
     var signature=SobrecargaBackup.csvSessionSignature(entries),title=sourceSession.title||'';
     var duplicate=S.sessions.some(function(session){
@@ -1691,13 +1736,32 @@ function prepareCsvImport(text,source,weightUnit){
     if(title)session.routineName=title;
     importedSessions.push(session);
   });
+  if(source==='lyfta'){
+    Object.keys(historicalSetCounts).forEach(function(exerciseId){
+      var exercise=nextProfile.exercises[exerciseId],counts=historicalSetCounts[exerciseId],bestCount=0,bestSample=null;
+      Object.keys(counts).forEach(function(countText){
+        var count=Number(countText),sample=counts[countText];
+        if(!bestSample||sample.sessions>bestSample.sessions||
+          (sample.sessions===bestSample.sessions&&(sample.lastSession>bestSample.lastSession||
+            (sample.lastSession===bestSample.lastSession&&count>bestCount)))){
+          bestCount=count;bestSample=sample;
+        }
+      });
+      if(exercise&&bestCount&&!Array.isArray(exercise.setPlan)&&!Number(exercise.warmupSets)&&!specialSetTypes(exercise).length){
+        exercise.sets=Math.min(10,bestCount);
+      }
+    });
+  }
+  var unassignedMuscleNames=Object.keys(unassignedMuscles).sort(function(a,b){return a.localeCompare(b,'es');});
+  var unknownEquipmentNames=Object.keys(unknownEquipment).sort(function(a,b){return a.localeCompare(b,'es');});
   return {source:source,sessions:importedSessions,setCount:parsed.setCount,skippedRows:parsed.skippedRows,
     duplicateCount:duplicateCount,newExerciseCount:newExerciseCount,unmappedTypes:parsed.unmappedTypes||{},
-    approximatedTypes:parsed.approximatedTypes||{},profile:nextProfile};
+    approximatedTypes:parsed.approximatedTypes||{},unassignedMuscleNames:unassignedMuscleNames,
+    unknownEquipmentNames:unknownEquipmentNames,profileChanged:JSON.stringify(S.profile)!==JSON.stringify(nextProfile),profile:nextProfile};
 }
 function commitCsvImport(){
   var pending=S.pendingCsvImport;
-  if(!pending||!pending.sessions.length)return;
+  if(!pending||(!pending.sessions.length&&!pending.profileChanged))return;
   if(S.cloudUser&&S.kind==='cloud'&&!S.ready){toast('Espera a que termine de cargar la cuenta antes de importar el CSV');return;}
   var importScope=storageScopeGeneration,previousProfile=clone(S.profile),previousSessions=S.sessions.slice();
   var importedSessions=pending.sessions;
@@ -1706,7 +1770,9 @@ function commitCsvImport(){
     S.sessions=previousSessions.concat(importedSessions);
     if(!Store.saveLocal()){S.profile=previousProfile;S.sessions=previousSessions;render();return;}
     updateCsvImportProgress(null);
-    render();toast(importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga'));
+    render();toast(importedSessions.length
+      ? importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga')
+      : 'Perfil actualizado; los entrenos duplicados se omitieron');
     return;
   }
   var persistSessions=function(){
@@ -1721,15 +1787,17 @@ function commitCsvImport(){
       });
     },Promise.resolve([]));
   };
-  updateCsvImportProgress({phase:'saving',completed:0,total:importedSessions.length});
-  render();toast('Importando entrenos…');
+  updateCsvImportProgress(importedSessions.length?{phase:'saving',completed:0,total:importedSessions.length}:null);
+  render();toast(importedSessions.length?'Importando entrenos…':'Actualizando el perfil…');
   Store.saveProfileNow().then(persistSessions).then(function(savedSessions){
     if(!isCurrentStorageScope(importScope))return;
     var savedById={};
     S.sessions.concat(savedSessions).forEach(function(session){savedById[session.id]=session;});
     S.sessions=Object.keys(savedById).map(function(id){return savedById[id];});
     updateCsvImportProgress(null);
-    render();toast(importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga'));
+    render();toast(importedSessions.length
+      ? importedSessions.length+' entreno'+(importedSessions.length===1?'':'s')+' importado'+(importedSessions.length===1?'':'s')+' desde '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga')
+      : 'Perfil actualizado; los entrenos duplicados se omitieron');
   }).catch(function(error){
     if(!isCurrentStorageScope(importScope))return;
     console.error('Falló la importación CSV; se intentará revertir lo escrito',error);
@@ -4487,6 +4555,22 @@ function onClick(ev){
       var effortValue=Number(t.dataset.value);
       effortTarget.rir=String(S.profile.settings.mode==='rpe'?10-effortValue:effortValue);
       saveDraft(); render(); focusSetControl(ei,ri);
+      break;
+    case 'plan-apply-reps':
+      var bulkPlanItem=t.dataset.planOwner==='routine'?S.redit&&S.redit.items[+t.dataset.i]:exById(t.dataset.id);
+      var bulkEditor=t.closest('.set-plan-editor');
+      var minRepsInput=bulkEditor&&bulkEditor.querySelector('[data-plan-bulk-min]');
+      var maxRepsInput=bulkEditor&&bulkEditor.querySelector('[data-plan-bulk-max]');
+      var minReps=minRepsInput?num(minRepsInput.value):null,maxReps=maxRepsInput?num(maxRepsInput.value):null;
+      if(!bulkPlanItem||minReps===null||maxReps===null||!Number.isInteger(minReps)||!Number.isInteger(maxReps)||minReps<1||maxReps>60||maxReps<minReps){
+        toast('Indica un rango válido de 1 a 60 repeticiones');break;
+      }
+      var bulkSlots=setPlanFor(bulkPlanItem),workingSlots=bulkSlots.filter(function(slot){return slot.type!=='warmup';});
+      if(!workingSlots.length){toast('Añade una serie de trabajo antes de aplicar el rango');break;}
+      workingSlots.forEach(function(slot){slot.repsMin=minReps;slot.repsMax=maxReps;});
+      bulkPlanItem.setPlan=bulkSlots;syncSetPlanConfig(bulkPlanItem);
+      if(t.dataset.planOwner==='exercise') Store.saveProfile();
+      render();toast('Rango aplicado a '+workingSlots.length+' series de trabajo; las aproximaciones y otros ajustes se conservaron');
       break;
     case 'plan-up': case 'plan-down': case 'plan-remove':
       var planOwnerItem=t.dataset.planOwner==='routine'?S.redit&&S.redit.items[+t.dataset.i]:exById(t.dataset.id);

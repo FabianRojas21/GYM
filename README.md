@@ -225,6 +225,21 @@ se hayan registrado fuera de una importación CSV. Los nombres de ejercicios
 Lyfta se contrastan con el catálogo y sus alias para asignar valores iniciales
 de músculo y rango de repeticiones. Las celdas que podrían interpretarse como
 fórmulas se neutralizan al exportar.
+El rango y el músculo usan los mismos valores curados que al crear un ejercicio
+desde el buscador. Los nombres sin una asignación fiable se muestran en la
+vista previa y se conservan como «Sin asignar» o «Otro / no indicado», sin
+adivinar. La cantidad sugerida de series se calcula con el número más frecuente
+de series de trabajo por sesión; se excluyen aproximaciones, cada pareja
+izquierda/derecha completa cuenta como una serie, y cada fila de back-off o
+drop set cuenta como una serie. Si hay empate, se usa la cantidad de la sesión
+más reciente. Como Lyfta no exporta RIR/RPE, ese esfuerzo queda desconocido. Si
+el archivo no contiene sesiones nuevas pero sí puede corregir el perfil, la
+vista previa permite guardar solo esas correcciones.
+
+En el editor de secuencias de series de ejercicios y rutinas puedes aplicar un
+rango de repeticiones a todas las series de trabajo de ese ejercicio. La acción
+no modifica aproximaciones, tipos de serie, RIR/RPE, carga ni selección de
+progresión.
 
 En **Ajustes → Perfiles de discos reutilizables** puedes crear hasta veinte
 listas de discos compartibles y asignarlas a varios equipos. Si editas el perfil,

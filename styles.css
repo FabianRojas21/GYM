@@ -295,6 +295,10 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
 }
 .set-plan-editor{display:flex;flex-direction:column;gap:10px}
 .fields>.set-plan-editor{grid-column:1/-1;width:100%;min-width:0}
+.plan-bulk-range{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.plan-bulk-range .fields{grid-template-columns:repeat(2,minmax(0,140px)) minmax(0,1fr);align-items:end}
+.plan-bulk-range .btn{min-height:44px}
+.plan-bulk-range>p{margin:8px 0 0}
 .set-plan-slot{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
 .set-plan-slot .card-head{margin-bottom:8px}
 .set-plan-slot .fields{align-items:end}
@@ -339,6 +343,7 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
 .weight-setting-help{font-size:12px;line-height:1.4}
 .weight-setting-help summary{width:fit-content;min-height:32px;display:flex;align-items:center;color:var(--accent);font-weight:600;cursor:pointer}
 .weight-setting-help p{margin:0;padding:7px 9px;border-left:2px solid var(--accent);background:var(--surface-2);color:var(--muted)}
+@media (max-width:520px){.plan-bulk-range .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-bulk-range .fields .btn{grid-column:1/-1}}
 
 /* picker */
 .picker{display:flex;flex-direction:column;gap:10px}

@@ -96,9 +96,21 @@
       var typeWarning=unmappedTypes.length?' Los tipos no reconocidos ('+unmappedTypes.map(helpers.esc).join(', ')+') se importarán como series normales.':'';
       var approximatedTypes=Object.keys(pending.approximatedTypes||{});
       var approximationWarning=approximatedTypes.length?' '+approximatedTypes.join(' y ')+' se importarán como series normales porque Sobrecarga no tiene esos tipos.':'';
+      var muscleWarning=pending.unassignedMuscleNames&&pending.unassignedMuscleNames.length
+        ? '<p class="small warn-text"><strong>Ejercicios sin músculo asignado:</strong> '+pending.unassignedMuscleNames.map(helpers.esc).join(', ')+'. Se conservarán como «Sin asignar».</p>'
+        : '';
+      var equipmentWarning=pending.unknownEquipmentNames&&pending.unknownEquipmentNames.length
+        ? '<p class="small warn-text"><strong>Equipo no identificado:</strong> '+pending.unknownEquipmentNames.map(helpers.esc).join(', ')+'. Se conservarán como «Otro / no indicado»; no se adivina.</p>'
+        : '';
+      var lyftaNotes=pending.source==='lyfta'
+        ? '<p class="small muted">Series sugeridas: cantidad más frecuente por sesión; se excluyen aproximaciones y cada pareja izquierda/derecha cuenta como una. Back-off y cada fila de drop set cuentan como una serie de trabajo. Lyfta no incluye RIR/RPE.</p>'
+        : '';
+      var hasChanges=pending.sessions.length>0||pending.profileChanged===true;
+      var importButtonLabel=pending.sessions.length?'Combinar entrenos':(pending.profileChanged?'Guardar correcciones del perfil':'Sin cambios para guardar');
       csvPreview='<div class="restore-confirm csv-import-preview"><p class="small"><strong>Vista previa · '+(pending.source==='lyfta'?'Lyfta':'Sobrecarga')+'</strong><br>'+
         pending.sessions.length+' entrenos nuevos, '+pending.setCount+' series y '+pending.newExerciseCount+' ejercicios nuevos.'+
-        duplicateText+skippedText+typeWarning+approximationWarning+'</p><div class="row"><button class="btn sm" data-act="csv-import-confirm"'+(pending.sessions.length?'':' disabled')+'>Combinar entrenos</button><button class="btn ghost sm" data-act="csv-import-cancel">Cancelar</button></div></div>';
+        duplicateText+skippedText+typeWarning+approximationWarning+'</p>'+lyftaNotes+muscleWarning+equipmentWarning+
+        '<div class="row"><button class="btn sm" data-act="csv-import-confirm"'+(hasChanges?'':' disabled')+'>'+importButtonLabel+'</button><button class="btn ghost sm" data-act="csv-import-cancel">Cancelar</button></div></div>';
     }
     dataHtml+='<section class="card csv-transfer-card"><p class="sec-title">Importar entrenamientos CSV</p>'+
       '<p class="small muted">Elige de qué app viene el archivo. La importación combina datos y no borra entrenos existentes. Límite: 5 MB y 100.000 filas de datos.</p>'+

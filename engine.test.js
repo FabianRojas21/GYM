@@ -48,9 +48,10 @@ test('el catálogo de la app se carga antes del motor y conserva sus datos bási
   assert.equal(catalog.MUSCLES.chestMid,'Pecho medio');
   assert.equal(catalog.MUSCLE_GROUPS.shoulder,'Hombros');
   assert.equal(catalog.EQUIPMENT_TYPES.dumbbell,'Mancuernas');
+  assert.equal(catalog.EQUIPMENT_TYPES.band,'Banda elástica');
   assert.equal(catalog.MEASUREMENT_FIELDS.bodyFat,'Grasa corporal');
   assert.equal(catalog.LEGACY_MUSCLE_IDS.back,'lats');
-  assert.equal(catalog.EXERCISE_CATALOG.length,100);
+  assert.equal(catalog.EXERCISE_CATALOG.length,102);
   assert.equal(new Set(catalog.EXERCISE_CATALOG.map(exercise=>exercise.id)).size,catalog.EXERCISE_CATALOG.length);
   for(const exercise of catalog.EXERCISE_CATALOG){
     assert.ok(catalog.MUSCLES[exercise.primaryMuscle],`${exercise.name} debe tener músculo principal válido`);
@@ -88,6 +89,7 @@ test('el catálogo reconoce alias sin coincidencias parciales y solo completa ej
     extract('normalizeExerciseAlias'),
     extract('inferPrimaryMuscle'),
     extract('catalogExerciseMatch'),
+    extract('inferEquipment'),
     extract('catalogExerciseDefaults'),
     extract('createBase'),
     'globalThis.catalogMatchForTest=catalogExerciseMatch;',
@@ -134,6 +136,27 @@ test('el catálogo reconoce alias sin coincidencias parciales y solo completa ej
   assert.equal(context.catalogDefaultsForTest('movimiento inventado'),null);
   assert.equal(context.catalogDefaultsForTest('pullover').muscle,'lats');
   assert.equal(context.catalogDefaultsForTest('pullover').muscleMapping,'suggested');
+  const lyftaExceptions={
+    'Assisted Chest Dip':['chestMid','machine'],
+    'Cable Standing Lat Pushdown':['lats','cable'],
+    'Captains Chair Straight Leg Raise':['rectusAbdominis','bodyweight'],
+    'Chest Dip':['chestMid','bodyweight'],
+    'Chest Dip on Straight Bar':['chestMid','bodyweight'],
+    'Lever Seated Calf Press':['calvesSoleus','machine'],
+    'Standing Up Straight Crossovers':['chestMid','cable']
+  };
+  for(const [name,[muscle,equipment]] of Object.entries(lyftaExceptions)){
+    const defaults=context.catalogDefaultsForTest(name);
+    assert.deepEqual([defaults.muscle,defaults.equipment],[muscle,equipment],name);
+  }
+  assert.equal(context.catalogDefaultsForTest('Lever Alternating Narrow Grip Seated Row').equipment,'machine');
+  assert.equal(context.catalogDefaultsForTest('Smith Low Bar Squat').equipment,'machine');
+  assert.equal(context.catalogDefaultsForTest('Band front lateral raise').equipment,'band');
+  assert.equal(context.catalogDefaultsForTest('Bent Over Row').equipment,'other');
+  assert.deepEqual(
+    [context.catalogDefaultsForTest('Dead Hang Stretch').muscle,context.catalogDefaultsForTest('Dead Hang Stretch').equipment],
+    ['unassigned','bodyweight']
+  );
 
   const existing={id:'old',name:'bench press',sets:5,min:3,max:5,inc:1,muscle:'other',secondaryMuscles:['forearms']};
   context.S.profile.exercises={old:existing};
@@ -174,6 +197,24 @@ test('el catálogo reconoce alias sin coincidencias parciales y solo completa ej
   assert.match(app,/data-cfg="muscle-group"/);
   assert.match(app,/Elegir músculo específico \(avanzado\)/);
   assert.match(app,/Músculos: ' \+ esc\(exerciseMuscleSummary\(ex\)\)/);
+});
+
+test('el conteo histórico Lyfta excluye aproximaciones y cuenta una ronda izquierda/derecha como una serie',()=>{
+  const source=fs.readFileSync('./app.js','utf8');
+  const match=source.match(/function lyftaWorkSetCount\(entry\)\{[\s\S]*?\n\}/);
+  assert.ok(match,'Debe existir lyftaWorkSetCount');
+  const context={};
+  vm.runInNewContext(match[0]+'\nglobalThis.countForTest=lyftaWorkSetCount;',context);
+  const count=context.countForTest({sets:[
+    {type:'warmup'},
+    {type:'normal'},
+    {type:'backoff'},
+    {type:'dropset'},
+    {type:'normal',side:'left',pair:0},
+    {type:'normal',side:'right',pair:0},
+    {type:'normal',side:'left',pair:1}
+  ]});
+  assert.equal(count,4);
 });
 
 test('la UI deja claro para nuevos usuarios qué músculo trabaja cada ejercicio', () => {

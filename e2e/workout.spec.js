@@ -311,7 +311,11 @@ test('crea y abre una rutina desde la biblioteca',async({page})=>{
   await expect(page.locator('.library-card').filter({hasText:'Rutina E2E'}).locator('.routine-card-volume')).toContainText('3 series efectivas');
 });
 
+<<<<<<< HEAD
 test('mantiene abierto el ejercicio de rutina que se está ajustando',async({page})=>{
+=======
+test('aplica un rango a todas las series de trabajo conservando sus otros ajustes',async({page})=>{
+>>>>>>> e5f6224 (fix: completa correcciones de importación Lyfta)
   await page.route('https://www.gstatic.com/**',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
   await page.route('https://fonts.gstatic.com/**',route=>route.abort());
@@ -319,6 +323,7 @@ test('mantiene abierto el ejercicio de rutina que se está ajustando',async({pag
   await page.locator('.tab[data-tab="rutinas"]').click();
   await page.locator('[data-act="library-section"][data-section="rutinas"]').click();
   await page.locator('[data-act="rut-new"]').first().click();
+<<<<<<< HEAD
   await page.locator('[data-rf="name"]').fill('Rutina con varios ejercicios');
 
   await page.locator('[data-act="rut-add"]').click();
@@ -346,6 +351,41 @@ test('mantiene abierto el ejercicio de rutina que se está ajustando',async({pag
   await page.locator('[data-it="inc"][data-i="1"]').fill('5');
   await expect(second).toHaveAttribute('open','');
   await expect(first).not.toHaveAttribute('open','');
+=======
+  await page.locator('[data-rf="name"]').fill('Rango compartido');
+  await page.locator('[data-act="rut-add"]').click();
+  await page.getByLabel('Añadir ejercicio').fill('Press banca');
+  await page.locator('[data-act="rpick"][data-lib="Press banca"]').click();
+
+  const plan=page.locator('.set-plan-editor');
+  await plan.locator('[data-plan-add]').selectOption('warmup');
+  await page.locator('[data-plan-add][data-i="0"]').selectOption('backoff');
+  await plan.locator('[data-plan-field="repsMin"][data-slot="3"]').fill('5');
+  await plan.locator('[data-plan-field="repsMax"][data-slot="3"]').fill('8');
+  await plan.locator('[data-plan-field="targetRir"][data-slot="0"]').fill('3');
+  await page.evaluate(()=>document.activeElement&&document.activeElement.blur());
+  await plan.locator('[data-plan-bulk-min]').fill('10');
+  await plan.locator('[data-plan-bulk-max]').fill('15');
+  await expect(plan.locator('[data-plan-bulk-min]')).toHaveValue('10');
+  await expect(plan.locator('[data-plan-bulk-max]')).toHaveValue('15');
+  await page.locator('[data-act="plan-apply-reps"][data-i="0"]').click();
+  await expect(page.locator('#toast')).toContainText('Rango aplicado a 4 series de trabajo');
+
+  const types=page.locator('.set-plan-editor [data-plan-field="type"]');
+  await expect(types).toHaveCount(5);
+  for(const [index,type] of ['normal','normal','normal','warmup','backoff'].entries()){
+    await expect(types.nth(index)).toHaveValue(type);
+  }
+  for(const slot of [0,1,2,4]){
+    await expect(page.locator(`[data-plan-field="repsMin"][data-i="0"][data-slot="${slot}"]`)).toHaveValue('10');
+    await expect(page.locator(`[data-plan-field="repsMax"][data-i="0"][data-slot="${slot}"]`)).toHaveValue('15');
+  }
+  await expect(page.locator('[data-plan-field="repsMin"][data-i="0"][data-slot="3"]')).toHaveValue('5');
+  await expect(page.locator('[data-plan-field="repsMax"][data-i="0"][data-slot="3"]')).toHaveValue('8');
+  await expect(page.locator('[data-plan-field="targetRir"][data-i="0"][data-slot="0"]')).toHaveValue('3');
+  await expect(page.locator('[data-plan-field="loadPercent"][data-i="0"][data-slot="0"]')).toHaveValue('100');
+  await expect(page.locator('[data-plan-field="progression"][data-i="0"][data-slot="0"]')).toBeChecked();
+>>>>>>> e5f6224 (fix: completa correcciones de importación Lyfta)
 });
 
 test('guarda un top set y back-off ordenables en una rutina y los carga al entrenar',async({page})=>{
@@ -494,7 +534,47 @@ test('importa Lyfta con vista previa y mantiene sesiones y rondas por lado',asyn
   await expect(page.locator('[data-act="csv-import-confirm"]')).toBeDisabled();
 });
 
-test('configura ejercicios Lyfta y omite sesiones normales al reimportarlas',async({page})=>{
+test('infiere series habituales, excluye aproximaciones y desempata con la sesión más reciente',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.tab[data-tab="ajustes"]').click();
+  await page.locator('[data-act="settings-section"][data-section="data"]').click();
+  await page.locator('[data-csv-import-format]').selectOption('lyfta');
+  const rows=[
+    'Title,Date,Duration,Exercise,Superset id,Weight,Reps,Distance,Time,Set Type',
+    'Lyfta A,2026-12-01 10:00:00,00:30:00,Bent Over Row,,40,10,,,WARMUP_SET',
+    'Lyfta A,2026-12-01 10:00:00,00:30:00,Bent Over Row,,50,8,,,WARMUP_SET',
+    'Lyfta A,2026-12-01 10:00:00,00:30:00,Bent Over Row,,60,8,,,WARMUP_SET',
+    'Lyfta A,2026-12-01 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET',
+    'Lyfta A,2026-12-01 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET',
+    'Lyfta B,2026-12-02 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET',
+    'Lyfta B,2026-12-02 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET',
+    'Lyfta B,2026-12-02 10:00:00,00:30:00,Bent Over Row,,60,10,,,BACK_OFF_SET',
+    'Lyfta C,2026-12-03 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET',
+    'Lyfta C,2026-12-03 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET',
+    'Lyfta C,2026-12-03 10:00:00,00:30:00,Bent Over Row,,50,12,,,DROP_SET',
+    'Lyfta D,2026-12-04 10:00:00,00:30:00,Bent Over Row,,40,10,,,WARMUP_SET',
+    'Lyfta D,2026-12-04 10:00:00,00:30:00,Bent Over Row,,50,8,,,WARMUP_SET',
+    'Lyfta D,2026-12-04 10:00:00,00:30:00,Bent Over Row,,60,8,,,WARMUP_SET',
+    'Lyfta D,2026-12-04 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET',
+    'Lyfta D,2026-12-04 10:00:00,00:30:00,Bent Over Row,,70,8,,,NORMAL_SET'
+  ];
+  await page.locator('#csv-file').setInputFiles({
+    name:'lyfta-series.csv',mimeType:'text/csv',buffer:Buffer.from(rows.join('\n'))
+  });
+  await expect(page.locator('.csv-import-preview')).toContainText('Series sugeridas: cantidad más frecuente por sesión');
+  await page.locator('[data-act="csv-import-confirm"]').click();
+  const imported=await page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    const exercise=Object.values(data.profile.exercises).find(item=>item.name==='Bent Over Row');
+    return {sets:exercise.sets,sessions:data.sessions.length,rir:data.sessions[0].entries[0].sets[0].rir};
+  });
+  expect(imported).toEqual({sets:2,sessions:4,rir:null});
+});
+
+test('configura ejercicios Lyfta y guarda correcciones de perfil aunque el CSV sea duplicado',async({page})=>{
   await page.route('https://www.gstatic.com/**',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
   await page.route('https://fonts.gstatic.com/**',route=>route.abort());
@@ -506,11 +586,15 @@ test('configura ejercicios Lyfta y omite sesiones normales al reimportarlas',asy
     'Title,Date,Duration,Exercise,Superset id,Weight,Reps,Distance,Time,Set Type',
     'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Bench Press (Barbell),,60,8,,,NORMAL_SET',
     'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Pullover,,20,10,,,NORMAL_SET',
-    'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Lateral Raise (Dumbbell),,8,12,,,NORMAL_SET'
+    'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Lateral Raise (Dumbbell),,8,12,,,NORMAL_SET',
+    'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Dead Hang Stretch,,0,30,,,NORMAL_SET',
+    'Lyfta Torso,2026-12-08 18:25:15,01:00:00,Bent Over Row,,40,10,,,NORMAL_SET'
   ].join('\n');
   const file={name:'lyfta.csv',mimeType:'text/csv',buffer:Buffer.from(csv)};
   await page.locator('#csv-file').setInputFiles(file);
-  await expect(page.locator('.csv-import-preview')).toContainText('1 entrenos nuevos, 3 series y 3 ejercicios nuevos');
+  await expect(page.locator('.csv-import-preview')).toContainText('1 entrenos nuevos, 5 series y 5 ejercicios nuevos');
+  await expect(page.locator('.csv-import-preview')).toContainText('Dead Hang Stretch');
+  await expect(page.locator('.csv-import-preview')).toContainText('Bent Over Row');
   await page.locator('[data-act="csv-import-confirm"]').click();
   await expect.poll(()=>page.evaluate(()=>{
     const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
@@ -519,14 +603,21 @@ test('configura ejercicios Lyfta y omite sesiones normales al reimportarlas',asy
   const imported=await page.evaluate(()=>{
     const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
     return Object.values(data.profile.exercises).map(exercise=>({
-      name:exercise.name,muscle:exercise.muscle,min:exercise.min,max:exercise.max
+      name:exercise.name,muscle:exercise.muscle,min:exercise.min,max:exercise.max,equipment:exercise.equipment
     }));
   });
   expect(imported).toEqual(expect.arrayContaining([
     expect.objectContaining({name:'Bench Press',muscle:'chestMid',min:6,max:10}),
     expect.objectContaining({name:'Pullover',muscle:'lats',min:8,max:12}),
-    expect.objectContaining({name:'Lateral Raise',muscle:'shoulderLateral',min:8,max:12})
+    expect.objectContaining({name:'Lateral Raise',muscle:'shoulderLateral',min:8,max:12}),
+    expect.objectContaining({name:'Dead Hang Stretch',muscle:'unassigned',equipment:'bodyweight'}),
+    expect.objectContaining({name:'Bent Over Row',muscle:'upperBack',equipment:'other'})
   ]));
+  const effort=await page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
+    return data.sessions[0].entries[0].sets[0].rir;
+  });
+  expect(effort).toBeNull();
 
   await page.evaluate(()=>{
     const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
@@ -535,30 +626,36 @@ test('configura ejercicios Lyfta y omite sesiones normales al reimportarlas',asy
     bench.muscle='unassigned';
     bench.min=1;
     bench.max=20;
+    bench.sets=3;
+    bench.equipment='other';
+    bench.secondaryMuscles=[];
     localStorage.setItem('sobrecarga:data:v1',JSON.stringify(data));
   });
   await page.reload();
   await page.locator('.tab[data-tab="ajustes"]').click();
   await page.locator('[data-act="settings-section"][data-section="data"]').click();
   await page.locator('[data-csv-import-format]').selectOption('lyfta');
-  const repairCsv=csv+'\nLyfta Torso,2026-12-09 18:25:15,01:00:00,Bench Press (Barbell),,60,8,,,NORMAL_SET';
   await page.locator('#csv-file').setInputFiles({
     name:'lyfta-repair.csv',
     mimeType:'text/csv',
-    buffer:Buffer.from(repairCsv)
+    buffer:Buffer.from(csv)
   });
-  await expect(page.locator('.csv-import-preview')).toContainText('1 entrenos nuevos');
+  await expect(page.locator('.csv-import-preview')).toContainText('0 entrenos nuevos');
   await expect(page.locator('.csv-import-preview')).toContainText('1 ya estaban importadas');
+  await expect(page.getByRole('button',{name:'Guardar correcciones del perfil'})).toBeEnabled();
   await page.locator('[data-act="csv-import-confirm"]').click();
   await expect.poll(()=>page.evaluate(()=>{
     const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
     return data.sessions.length;
-  })).toBe(2);
+  })).toBe(1);
   const repaired=await page.evaluate(()=>{
     const data=JSON.parse(localStorage.getItem('sobrecarga:data:v1'));
     return Object.values(data.profile.exercises).find(exercise=>exercise.name==='Bench Press');
   });
-  expect(repaired).toMatchObject({muscle:'chestMid',min:6,max:10});
+  expect(repaired).toMatchObject({
+    muscle:'chestMid',min:6,max:10,sets:1,equipment:'barbell',
+    secondaryMuscles:['tricepsLateral','tricepsMedial','shoulderAnterior']
+  });
 });
 
 test('rechaza CSV mayores de 5 MB antes de leerlos',async({page})=>{

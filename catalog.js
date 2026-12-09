@@ -37,12 +37,12 @@
     {id:'extension-triceps', name:'Extensión de tríceps en polea', aliases:['triceps extension','triceps pressdown','extension triceps'], equipment:'cable', primaryMuscle:'tricepsLong', secondaryMuscles:[]},
     {id:'elevaciones-laterales', name:'Elevaciones laterales', aliases:['lateral raises','elevaciones laterales'], equipment:'dumbbell', primaryMuscle:'shoulderLateral', secondaryMuscles:[]},
     {id:'remo-mancuerna', name:'Remo con mancuernas', aliases:['dumbbell row','remo mancuernas','row mancuernas'], equipment:'dumbbell', primaryMuscle:'upperBack', secondaryMuscles:['bicepsShort','brachialis']},
-    {id:'fondos', name:'Fondos', aliases:['dip','dips','fondos en paralelas'], equipment:'bodyweight', primaryMuscle:'chestMid', secondaryMuscles:['tricepsLateral','shoulderAnterior']},
+    {id:'fondos', name:'Fondos', aliases:['dip','dips','fondos en paralelas','chest dip','chest dip on straight bar'], equipment:'bodyweight', primaryMuscle:'chestMid', secondaryMuscles:['tricepsLateral','shoulderAnterior']},
     {id:'zancadas', name:'Zancadas', aliases:['lunges','zancada','zancadas'], equipment:'barbell', primaryMuscle:'quads', secondaryMuscles:['glutesMax','hamstrings']},
     {id:'curl-polea', name:'Curl de bíceps en polea', aliases:['cable curl','curl polea','curl de polea'], equipment:'cable', primaryMuscle:'bicepsShort', secondaryMuscles:['brachialis']},
     {id:'press-mancuernas', name:'Press plano con mancuernas', aliases:['dumbbell bench press','press banca mancuernas','press plano mancuernas'], equipment:'dumbbell', primaryMuscle:'chestMid', secondaryMuscles:['tricepsLateral','tricepsMedial','shoulderAnterior']},
     {id:'aperturas-maquina', name:'Aperturas en máquina', aliases:['pec deck','machine chest fly','contractora'], equipment:'machine', primaryMuscle:'chestMid', secondaryMuscles:[]},
-    {id:'cruce-poleas', name:'Cruce de poleas', aliases:['cable crossover','cable fly','aperturas en polea'], equipment:'cable', primaryMuscle:'chestMid', secondaryMuscles:[]},
+    {id:'cruce-poleas', name:'Cruce de poleas', aliases:['cable crossover','cable fly','aperturas en polea','standing up straight crossovers'], equipment:'cable', primaryMuscle:'chestMid', secondaryMuscles:[]},
     {id:'remo-polea', name:'Remo sentado en polea', aliases:['seated cable row','remo bajo polea','remo en polea'], equipment:'cable', primaryMuscle:'upperBack', secondaryMuscles:['bicepsShort','brachialis']},
     {id:'remo-pecho-apoyado', name:'Remo con pecho apoyado', aliases:['chest supported row','incline bench row'], equipment:'machine', primaryMuscle:'upperBack', secondaryMuscles:['bicepsShort','brachialis']},
     {id:'face-pull', name:'Face pull', aliases:['face pulls','jalon a la cara'], equipment:'cable', primaryMuscle:'shoulderPosterior', secondaryMuscles:['upperBack']},
@@ -53,7 +53,7 @@
     {id:'curl-femoral-sentado', name:'Curl femoral sentado', aliases:['seated leg curl'], equipment:'machine', primaryMuscle:'hamstrings', secondaryMuscles:[]},
     {id:'sentadilla-bulgara', name:'Sentadilla búlgara', aliases:['bulgarian split squat','split squat bulgaro'], equipment:'dumbbell', primaryMuscle:'quads', secondaryMuscles:['glutesMax','adductors']},
     {id:'extension-pantorrilla', name:'Elevación de pantorrillas de pie', aliases:['standing calf raise','calf raises'], equipment:'machine', primaryMuscle:'calvesGastro', secondaryMuscles:[]},
-    {id:'extension-pantorrilla-sentado', name:'Elevación de pantorrillas sentado', aliases:['seated calf raise'], equipment:'machine', primaryMuscle:'calvesSoleus', secondaryMuscles:[]},
+    {id:'extension-pantorrilla-sentado', name:'Elevación de pantorrillas sentado', aliases:['seated calf raise','lever seated calf press'], equipment:'machine', primaryMuscle:'calvesSoleus', secondaryMuscles:[]},
     {id:'puente-gluteos', name:'Puente de glúteos', aliases:['glute bridge','glute bridges'], equipment:'bodyweight', primaryMuscle:'glutesMax', secondaryMuscles:[]},
     {id:'extension-cadera', name:'Extensión de cadera en polea', aliases:['cable kickback','patada de gluteo en polea'], equipment:'cable', primaryMuscle:'glutesMax', secondaryMuscles:[]},
     {id:'curl-martillo', name:'Curl martillo', aliases:['hammer curl','curl con agarre neutro'], equipment:'dumbbell', primaryMuscle:'brachialis', secondaryMuscles:['bicepsShort','forearms']},
@@ -64,7 +64,7 @@
     {id:'plancha', name:'Plancha', aliases:['plank','front plank'], equipment:'bodyweight', primaryMuscle:'transverseCore', secondaryMuscles:['rectusAbdominis','obliques']},
     {id:'extension-lumbar', name:'Extensión lumbar', aliases:['back extension','hyperextension','hiperextensiones'], equipment:'machine', primaryMuscle:'lowerBack', secondaryMuscles:['glutesMax','hamstrings']},
     {id:'jalon-neutro', name:'Jalón al pecho con agarre neutro', aliases:['neutral grip lat pulldown','jalon agarre neutro'], equipment:'cable', primaryMuscle:'lats', secondaryMuscles:['bicepsShort','brachialis']},
-    {id:'pullover-polea', name:'Pullover en polea', aliases:['cable pullover','straight arm pulldown','jalon con brazos rectos'], equipment:'cable', primaryMuscle:'lats', secondaryMuscles:[]},
+    {id:'pullover-polea', name:'Pullover en polea', aliases:['cable pullover','straight arm pulldown','jalon con brazos rectos','cable standing lat pushdown'], equipment:'cable', primaryMuscle:'lats', secondaryMuscles:[]},
     {id:'press-arnold', name:'Press Arnold', aliases:['arnold press'], equipment:'dumbbell', primaryMuscle:'shoulderAnterior', secondaryMuscles:['shoulderLateral','tricepsLateral','tricepsMedial']},
     {id:'elevacion-frontal', name:'Elevación frontal', aliases:['front raise','front raises','elevaciones frontales'], equipment:'dumbbell', primaryMuscle:'shoulderAnterior', secondaryMuscles:[]},
     {id:'curl-muneca', name:'Curl de muñeca', aliases:['wrist curl','wrist curls'], equipment:'dumbbell', primaryMuscle:'forearms', secondaryMuscles:[]},
@@ -107,7 +107,7 @@
     {id:'pantorrilla-prensa', name:'Elevación de pantorrillas en prensa', aliases:['leg press calf raise','calf press on leg press'], equipment:'machine', primaryMuscle:'calvesGastro', secondaryMuscles:[]},
     {id:'pantorrilla-sentado-unilateral', name:'Elevación de pantorrilla sentado unilateral', aliases:['single leg seated calf raise','one leg seated calf raise'], equipment:'dumbbell', primaryMuscle:'calvesSoleus', secondaryMuscles:[]},
     {id:'pantorrilla-smith', name:'Elevación de pantorrillas en Smith', aliases:['smith machine calf raise','calf raise smith'], equipment:'barbell', primaryMuscle:'calvesGastro', secondaryMuscles:[]},
-    {id:'elevacion-piernas-colgado', name:'Elevación de piernas colgado', aliases:['hanging leg raise','hanging straight leg raise'], equipment:'bodyweight', primaryMuscle:'rectusAbdominis', secondaryMuscles:['hipFlexors','transverseCore']},
+    {id:'elevacion-piernas-colgado', name:'Elevación de piernas colgado', aliases:['hanging leg raise','hanging straight leg raise','captains chair straight leg raise','captain s chair straight leg raise'], equipment:'bodyweight', primaryMuscle:'rectusAbdominis', secondaryMuscles:['hipFlexors','transverseCore']},
     {id:'elevacion-rodillas-colgado', name:'Elevación de rodillas colgado', aliases:['hanging knee raise','captains chair knee raise'], equipment:'bodyweight', primaryMuscle:'rectusAbdominis', secondaryMuscles:['hipFlexors','transverseCore']},
     {id:'rueda-abdominal', name:'Rueda abdominal', aliases:['ab wheel rollout','ab roller'], equipment:'other', primaryMuscle:'transverseCore', secondaryMuscles:['rectusAbdominis','shoulderAnterior']},
     {id:'dead-bug', name:'Dead bug', aliases:['dead bugs','bicho muerto'], equipment:'bodyweight', primaryMuscle:'transverseCore', secondaryMuscles:['rectusAbdominis','hipFlexors']},
@@ -121,7 +121,9 @@
     {id:'curl-inverso-barra', name:'Curl inverso con barra', aliases:['barbell reverse curl','reverse barbell curl'], equipment:'barbell', primaryMuscle:'forearms', secondaryMuscles:['brachialis','bicepsShort']},
     {id:'extension-triceps-cuerda-overhead', name:'Extensión de tríceps con cuerda sobre la cabeza', aliases:['rope overhead triceps extension','overhead cable rope extension'], equipment:'cable', primaryMuscle:'tricepsLong', secondaryMuscles:[]},
     {id:'press-cerrado', name:'Press banca con agarre cerrado', aliases:['close grip bench press','close grip barbell press'], equipment:'barbell', primaryMuscle:'tricepsLong', secondaryMuscles:['tricepsLateral','tricepsMedial','chestMid']},
-    {id:'flexion-cuello', name:'Flexión de cuello', aliases:['neck curl','neck flexion exercise'], equipment:'other', primaryMuscle:'neck', secondaryMuscles:[]}
+    {id:'flexion-cuello', name:'Flexión de cuello', aliases:['neck curl','neck flexion exercise'], equipment:'other', primaryMuscle:'neck', secondaryMuscles:[]},
+    {id:'assisted-chest-dip', name:'Fondos de pecho asistidos', aliases:['assisted chest dip'], equipment:'machine', primaryMuscle:'chestMid', secondaryMuscles:['tricepsLateral','shoulderAnterior']},
+    {id:'assisted-triceps-dip', name:'Fondos de tríceps asistidos', aliases:['assisted triceps dip'], equipment:'machine', primaryMuscle:'tricepsLong', secondaryMuscles:['chestMid','shoulderAnterior']}
   ];
   var MUSCLES = {
     unassigned:'Sin asignar',
@@ -136,7 +138,7 @@
   };
   var LEGACY_MUSCLE_IDS={shoulders:'shoulderLateral',back:'lats',chest:'chestMid',biceps:'bicepsShort',triceps:'tricepsLong',glutes:'glutesMax',calves:'calvesGastro',core:'rectusAbdominis'};
   var MUSCLE_GROUPS={chest:'Pecho',shoulder:'Hombros',back:'Espalda',biceps:'Bíceps',triceps:'Tríceps',forearms:'Antebrazos',quads:'Cuádriceps',adductors:'Aductores',hipFlexors:'Flexores de cadera',hamstrings:'Isquiotibiales',glutes:'Glúteos',calves:'Pantorrillas',core:'Core',neck:'Cuello',unassigned:'Sin asignar',other:'Otro'};
-  var EQUIPMENT_TYPES={barbell:'Barra',dumbbell:'Mancuernas',machine:'Máquina',cable:'Polea',bodyweight:'Peso corporal',other:'Otro / no indicado'};
+  var EQUIPMENT_TYPES={barbell:'Barra',dumbbell:'Mancuernas',machine:'Máquina',cable:'Polea',bodyweight:'Peso corporal',band:'Banda elástica',other:'Otro / no indicado'};
   var MEASUREMENT_FIELDS={
     weight:'Peso corporal', height:'Altura', chest:'Pecho', waist:'Cintura', abdomen:'Abdomen', hips:'Cadera', neck:'Cuello',
     armLeft:'Brazo izquierdo', armRight:'Brazo derecho', thighLeft:'Muslo izquierdo', thighRight:'Muslo derecho', calfLeft:'Pantorrilla izquierda', calfRight:'Pantorrilla derecha', bodyFat:'Grasa corporal'

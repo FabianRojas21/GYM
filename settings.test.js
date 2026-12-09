@@ -109,7 +109,9 @@ test('data page offers Sobrecarga and Lyfta CSV formats and import preview',()=>
       newExerciseCount:3,
       duplicateCount:1,
       skippedRows:2,
-      unmappedTypes:{}
+      unmappedTypes:{},
+      unassignedMuscleNames:['Dead Hang Stretch'],
+      unknownEquipmentNames:['Bent Over Row']
     },
     pendingImport:{
       profile:{exercises:{a:{},b:{}},routines:{r:{}}},
@@ -127,6 +129,9 @@ test('data page offers Sobrecarga and Lyfta CSV formats and import preview',()=>
   assert.match(html,/data-csv-export-unit/);
   assert.match(html,/Vista previa · Lyfta/);
   assert.match(html,/2 entrenos nuevos, 12 series y 3 ejercicios nuevos/);
+  assert.match(html,/Series sugeridas: cantidad más frecuente por sesión/);
+  assert.match(html,/Dead Hang Stretch/);
+  assert.match(html,/Bent Over Row/);
   assert.match(html,/data-act="csv-import-confirm"/);
   assert.match(html,/data-act="csv-import-cancel"/);
   assert.match(html,/data-act="demo-clear"/);
@@ -134,6 +139,22 @@ test('data page offers Sobrecarga and Lyfta CSV formats and import preview',()=>
   assert.match(html,/El respaldo contiene 2 ejercicios, 1 rutinas y 1 entrenos/);
   assert.match(html,/data-act="import-confirm"/);
   assert.match(html,/data-act="import-cancel"/);
+});
+
+test('CSV duplicado permite guardar solo las correcciones del perfil y sin inventar asignaciones',()=>{
+  const html=renderSettings('data',{
+    csvImportFormat:'lyfta',
+    pendingCsvImport:{
+      source:'lyfta',sessions:[],setCount:8,newExerciseCount:0,duplicateCount:2,
+      profileChanged:true,unassignedMuscleNames:['Dead Hang Stretch'],
+      unknownEquipmentNames:['Bent Over Row']
+    }
+  });
+  assert.match(html,/0 entrenos nuevos, 8 series y 0 ejercicios nuevos/);
+  assert.match(html,/Guardar correcciones del perfil/);
+  assert.doesNotMatch(html,/data-act="csv-import-confirm" disabled/);
+  assert.match(html,/Se conservarán como «Sin asignar»/);
+  assert.match(html,/Se conservarán como «Otro \/ no indicado»; no se adivina/);
 });
 
 test('data page exposes accessible CSV import progress and errors',()=>{
