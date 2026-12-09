@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1B4BC4">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Sobrecarga</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="styles.css?v=__BUILD_ID__">
 </head>
 <body>
@@ -30,11 +29,11 @@
   <main id="view" tabindex="-1" aria-label="Contenido principal"></main>
 </div>
 <nav class="tabs" aria-label="Secciones de la aplicación"><div class="in">
-  <button class="tab" aria-controls="view" data-act="tab" data-tab="hoy">Hoy</button>
-  <button class="tab" aria-controls="view" data-act="tab" data-tab="rutinas">Biblioteca</button>
-  <button class="tab" aria-controls="view" data-act="tab" data-tab="historial">Historial</button>
-  <button class="tab" aria-controls="view" data-act="tab" data-tab="yo">Yo</button>
-  <button class="tab" aria-controls="view" data-act="tab" data-tab="ajustes">Ajustes</button>
+  <button class="tab" aria-controls="view" data-act="tab" data-tab="hoy"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="tab-label">Hoy</span></button>
+  <button class="tab" aria-controls="view" data-act="tab" data-tab="rutinas"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/><circle cx="3" cy="5" r=".6"/><circle cx="3" cy="12" r=".6"/><circle cx="3" cy="19" r=".6"/></svg></span><span class="tab-label">Biblioteca</span></button>
+  <button class="tab" aria-controls="view" data-act="tab" data-tab="historial"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="tab-label">Historial</span></button>
+  <button class="tab" aria-controls="view" data-act="tab" data-tab="yo"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="tab-label">Yo</span></button>
+  <button class="tab" aria-controls="view" data-act="tab" data-tab="ajustes"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span><span class="tab-label">Ajustes</span></button>
 </div></nav>
 <div class="toast" id="toast" role="status" hidden></div>
 

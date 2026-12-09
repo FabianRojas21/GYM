@@ -32,6 +32,7 @@ test('library renders routine cards and routine creation actions',()=>{
   assert.match(html,/Cuerpo completo/);
   assert.match(html,/3 series/);
   assert.match(html,/data-act="rut-start"/);
+  assert.match(html,/aria-label="Entrenar Cuerpo completo"/);
   assert.match(html,/data-act="rut-edit"/);
   assert.match(html,/data-act="rut-duplicate"/);
   assert.match(html,/data-library-search/);
