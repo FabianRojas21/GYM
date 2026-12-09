@@ -62,6 +62,8 @@ test('routine editor renders the existing exercise controls and actions',()=>{
   assert.match(html,/data-it="warmupMode"/);
   assert.match(html,/data-it="progressionMode"/);
   assert.match(html,/data-it="maxProgressIncrease"/);
+  assert.match(html,/<details class="exercise-advanced-settings" data-preserve-open="routine-advanced-press-0"><summary>Opciones avanzadas<\/summary>/);
+  assert.doesNotMatch(html,/<details class="exercise-advanced-settings"[^>]* open>/);
   assert.equal((html.match(/class="weight-setting-help"/g)||[]).length,4);
   assert.match(html,/¿Qué significa\?/);
   assert.match(html,/warmupStep/);

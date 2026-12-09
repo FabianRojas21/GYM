@@ -302,6 +302,15 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
 .set-plan-slot{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
 .set-plan-slot .card-head{margin-bottom:8px}
 .set-plan-slot .fields{align-items:end}
+.exercise-advanced-settings,.set-plan-advanced{border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.exercise-advanced-settings>summary,.set-plan-advanced>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;color:var(--accent);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
+.exercise-advanced-settings>summary::-webkit-details-marker,.set-plan-advanced>summary::-webkit-details-marker{display:none}
+.exercise-advanced-settings>summary::after,.set-plan-advanced>summary::after{content:'+';margin-left:auto;font-size:20px;line-height:1}
+.exercise-advanced-settings[open]>summary::after,.set-plan-advanced[open]>summary::after{content:'−'}
+.exercise-advanced-content{display:flex;flex-direction:column;gap:10px;padding:0 12px 12px}
+.exercise-advanced-content>p{margin:0}
+.set-plan-advanced{grid-column:1/-1}
+.set-plan-advanced .fields{padding:10px 0 0;border-top:1px solid var(--line)}
 .set-plan-slot .secondary-muscle-option{grid-column:1/-1}
 .set-validation-warning{margin-top:8px;padding:10px 12px;border:1px solid var(--warn);border-radius:8px;color:var(--warn);font-size:13px}
 .set-validation-warning ul{margin:6px 0;padding-left:20px}

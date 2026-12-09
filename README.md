@@ -119,9 +119,11 @@ Desde un entrenamiento guardado puedes elegir **Guardar como rutina** para
 crear una plantilla reutilizable. En las reglas del ejercicio y en cada rutina
 puedes definir una secuencia ordenable de aproximaciones y series de trabajo:
 normal, top set, back-off, drop set y rest-pause. Cada fila permite configurar
-repeticiones, RIR/RPE objetivo, porcentaje de carga y si participa en la
-progresión. Por ejemplo, puedes usar solo un top set y un back-off, y dejar
-que el top set guíe la progresión.
+tipo y rango de repeticiones a simple vista; **Opciones avanzadas** despliega
+RIR/RPE objetivo, porcentaje de carga, tramos especiales y si la serie participa
+en la progresión. Los saltos de peso, las aproximaciones y la ejecución también
+están agrupados en ajustes avanzados por ejercicio. Por ejemplo, puedes usar
+solo un top set y un back-off, y dejar que el top set guíe la progresión.
 
 Los back-off usan por defecto el 90 % de la carga base. Un drop set crea tres
 tramos por defecto, reduciendo la carga un 20 % entre tramos; ambos valores y

@@ -15,6 +15,9 @@ test('mantiene el foco al pasar entre reglas numéricas de un ejercicio en móvi
   await page.locator('[data-act="toggle-ex"]').filter({hasText:'Press banca'}).click();
 
   const exercise=page.locator('.exercise-progress-card').filter({hasText:'Press banca'});
+  await expect(exercise.locator('[data-plan-field="repsMin"]').first()).toBeVisible();
+  await expect(exercise.locator('[data-cfg="inc"]').first()).toBeHidden();
+  await exercise.locator('.exercise-advanced-settings > summary').first().tap();
   const increment=exercise.locator('[data-cfg="inc"]');
   const availableLoad=exercise.locator('[data-cfg="loadStep"]');
   await page.evaluate(()=>{window.availableLoadInput=document.querySelector('[data-cfg="loadStep"]');});
@@ -39,6 +42,12 @@ test('mantiene el foco al pasar entre reglas numéricas de un ejercicio en móvi
   await maxReps.tap();
   await expect(maxReps).toBeFocused();
   expect(await page.evaluate(()=>window.maxRepsInput===document.activeElement)).toBe(true);
+
+  const setAdvanced=exercise.locator('.set-plan-advanced').first();
+  await setAdvanced.locator('summary').tap();
+  await exercise.locator('.set-plan-slot [data-plan-field="type"]').first().selectOption('topset');
+  await expect(setAdvanced).toHaveAttribute('open','');
+  await expect(exercise.locator('.exercise-advanced-settings').first()).toHaveAttribute('open','');
 });
 
 test('mantiene el foco al cambiar reglas numéricas dentro del editor de rutina en móvil',async({page})=>{
@@ -54,6 +63,9 @@ test('mantiene el foco al cambiar reglas numéricas dentro del editor de rutina 
   await page.getByLabel('Añadir ejercicio').fill('Press banca');
   await page.locator('[data-act="rpick"][data-lib="Press banca"]').click();
 
+  const routineItem=page.locator('.routine-editor-item').filter({hasText:'Press banca'});
+  await expect(routineItem.locator('[data-it="inc"]')).toBeHidden();
+  await routineItem.locator('.exercise-advanced-settings > summary').tap();
   const increment=page.locator('[data-it="inc"][data-i="0"]');
   const availableLoad=page.locator('[data-it="loadStep"][data-i="0"]');
   await page.evaluate(()=>{window.routineLoadInput=document.querySelector('[data-it="loadStep"][data-i="0"]');});
