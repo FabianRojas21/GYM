@@ -294,6 +294,7 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
   font:500 15px/1 var(--font-body);
 }
 .set-plan-editor{display:flex;flex-direction:column;gap:10px}
+.fields>.set-plan-editor{grid-column:1/-1;width:100%;min-width:0}
 .set-plan-slot{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
 .set-plan-slot .card-head{margin-bottom:8px}
 .set-plan-slot .fields{align-items:end}
@@ -335,6 +336,9 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
 .lab{font:600 13px/1 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.weight-setting-help{font-size:12px;line-height:1.4}
+.weight-setting-help summary{width:fit-content;min-height:32px;display:flex;align-items:center;color:var(--accent);font-weight:600;cursor:pointer}
+.weight-setting-help p{margin:0;padding:7px 9px;border-left:2px solid var(--accent);background:var(--surface-2);color:var(--muted)}
 
 /* picker */
 .picker{display:flex;flex-direction:column;gap:10px}
@@ -534,7 +538,7 @@ nav.tabs .in{width:100%;max-width:640px;min-height:64px;margin:0 auto;display:gr
 .backup-status{display:grid;gap:5px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);font-size:13px}
 .backup-status p{margin:0}
 .backup-status .small{font-size:12px}
-@media (max-width:520px){.workout-reminder,.recovery-week-suggestion{align-items:stretch;flex-direction:column}.workout-reminder .row{width:100%}.recovery-week-suggestion>.btn{width:100%}.backup-status{font-size:12px}.home-focus-card{flex-direction:column;align-items:flex-start}.home-focus-actions{width:100%;justify-content:flex-start}}
+@media (max-width:520px){.workout-reminder,.recovery-week-suggestion{align-items:stretch;flex-direction:column}.workout-reminder .row{width:100%}.recovery-week-suggestion>.btn{width:100%}.backup-status{font-size:12px}.home-focus-card{grid-template-columns:minmax(0,1fr)}.home-focus-actions{width:100%;justify-content:flex-start}}
 @media (max-width:520px){.workout-heading{align-items:flex-start;flex-direction:column}.workout-heading-actions{width:100%;justify-content:space-between}.workout-heading-actions .workout-meta{flex:1;justify-content:flex-end}}
 .home-first{border-radius:10px}
 .home-first>div:first-child{display:flex;flex-direction:column;gap:7px}
@@ -855,10 +859,10 @@ body{background:radial-gradient(ellipse at 50% -18%,color-mix(in srgb,var(--acce
 }
 .home-heading h2{font-size:clamp(29px,6vw,36px);line-height:.98}
 .home-message{max-width:48ch;color:#C2C9D6;font-size:14px;line-height:1.45}
-.home-focus-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid rgba(135,158,255,.2);border-radius:14px;background:linear-gradient(135deg,rgba(98,122,255,.12),rgba(255,255,255,.03));box-shadow:0 10px 22px rgba(16,21,30,.08)}
+.home-focus-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:14px;padding:12px 14px;border:1px solid rgba(135,158,255,.2);border-radius:14px;background:linear-gradient(135deg,rgba(98,122,255,.12),rgba(255,255,255,.03));box-shadow:0 10px 22px rgba(16,21,30,.08)}
 .home-focus-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
 .home-focus-copy strong{font:700 18px/1.1 var(--font-display);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
-.home-focus-copy small{color:#A4AAB3;font-size:12px;line-height:1.45;max-width:42ch}
+.home-focus-copy small{color:#A4AAB3;font-size:12px;line-height:1.45;max-width:72ch}
 .home-focus-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .home-mini-chip{display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:4px 8px;border-radius:999px;border:1px solid transparent;font:700 11px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase}
 .home-mini-chip.mejor{background:rgba(77,175,93,.16);color:#9fe7aa;border-color:rgba(77,175,93,.4)}

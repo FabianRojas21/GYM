@@ -2496,7 +2496,7 @@ function cfgPanel(en, ei){
   var rt = en.cfg && S.draft.routineId && S.profile.routines[S.draft.routineId];
   var f = function(key, label, val){
     var weightSetting=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(key);
-    return '<div class="field"><label class="lab" for="hc-' + key + '-' + ei + '">' + label + '</label><input id="hc-' + key + '-' + ei + '" class="txt" inputmode="decimal" data-hc="' + key + '" data-ei="' + ei + '" value="' + esc(weightSetting?weightInput(val):String(val).replace('.', ',')) + '"></div>';
+    return '<div class="field"><label class="lab" for="hc-' + key + '-' + ei + '">' + label + '</label><input id="hc-' + key + '-' + ei + '" class="txt" inputmode="decimal" data-hc="' + key + '" data-ei="' + ei + '" value="' + esc(weightSetting?weightInput(val):String(val).replace('.', ',')) + '">' + weightSettingHelpHtml(key) + '</div>';
   };
   return '<div class="goal"><div class="fields">' + f('inc', 'Salto de progresión (' + weightUnitLabel() + ')', ex.inc) + f('loadStep', 'Peso disponible cada (' + weightUnitLabel() + ')', exerciseLoadStep(ex)) + f('maxProgressIncrease', 'Salto máximo aceptable (' + weightUnitLabel() + ', 0 = sin límite)', Number(ex.maxProgressIncrease)||0) +
     '<div class="field"><label class="lab" for="hc-progressionMode-' + ei + '">Estrategia de progresión</label><select id="hc-progressionMode-' + ei + '" class="txt" data-hc="progressionMode" data-ei="' + ei + '"><option value="double"' + (ex.progressionMode === 'weight' ? '' : ' selected') + '>Doble: sumar reps y luego peso</option><option value="weight"' + (ex.progressionMode === 'weight' ? ' selected' : '') + '>Peso primero: subir al cumplir el mínimo de reps</option></select></div>' +
@@ -3112,6 +3112,15 @@ function saveSessionEdit(){
   });
 }
 function volumeText(volume){ return new Intl.NumberFormat('es-CL', {maximumFractionDigits:0}).format(Math.round(volumeInCurrentUnit(volume))); }
+function weightSettingHelpHtml(key){
+  var messages={
+    inc:'Cuánto quieres aumentar al cumplir el objetivo. Por ejemplo, 2,5 kg.',
+    loadStep:'El salto que permite tu equipo. La app ajusta la subida a múltiplos de este valor.',
+    maxProgressIncrease:'Tope para aceptar una subida. Si lo supera, mantén el peso; 0 no pone límite.',
+    warmupStep:'Redondea hacia abajo las aproximaciones automáticas. No cambia el peso de trabajo.'
+  };
+  return messages[key]?'<details class="weight-setting-help"><summary>¿Qué significa?</summary><p>'+messages[key]+'</p></details>':'';
+}
 function homeDashboard(){
   var start = new Date(), mondayOffset = (start.getDay() + 6) % 7;
   start.setDate(start.getDate() - mondayOffset); start.setHours(0, 0, 0, 0);
@@ -3145,12 +3154,18 @@ function homeDashboard(){
   var sorted = S.sessions.slice().sort(function(a,b){ return a.date === b.date ? (b.ts || 0) - (a.ts || 0) : (a.date < b.date ? 1 : -1); });
   var avgVolumePerSession = week.length ? stats.volume / week.length : 0;
   var latest = sorted[0], suggestedRoutine=nextProgramRoutine(), activeRoutine=S.profile.activeRoutineId&&S.profile.routines[S.profile.activeRoutineId];
+  var nextRoutine=suggestedRoutine&&suggestedRoutine.routine||activeRoutine;
   var primaryAction='start',primaryLabel=latest||routineList().length?'Nuevo entrenamiento':'Empezar primer entreno',primaryId='';
   if(suggestedRoutine){
     primaryAction='rut-start';primaryLabel='Empezar · '+suggestedRoutine.routine.name;primaryId=suggestedRoutine.routine.id;
   }else if(activeRoutine){
     primaryAction='rut-start';primaryLabel='Empezar · '+activeRoutine.name;primaryId=activeRoutine.id;
   }
+  var focusTitle=nextRoutine?'Siguiente paso: '+nextRoutine.name:week.length?'Sigue con tu siguiente sesión habitual':'Registra tu siguiente entreno';
+  var hasTrendBaseline=previousStats.sessions>0&&(previousStats.volume>0||previousStats.effectiveSets>0);
+  var focusMessage=week.length
+    ? hasTrendBaseline?'«'+trend.label+'» compara el volumen y las series con los mismos días de la semana pasada; no indica que debas subir o bajar el peso. Sigue el plan y usa la recomendación de cada ejercicio para ajustar la carga.':'Aún no hay una semana anterior comparable. Sigue el plan y usa la recomendación de cada ejercicio para elegir el peso; el resumen semanal no decide las cargas.'
+    : nextRoutine?'Empieza con esta rutina y sigue la recomendación que aparece en cada ejercicio para elegir el peso y las repeticiones.':'Registra una serie y la app te dirá si hoy conviene subir peso o sumar reps.';
   var out = '<section class="home-dashboard"><div class="home-heading"><div><span class="home-eyebrow">Tu semana de entrenamiento</span><h2>Resumen semanal</h2></div>' +
     '<div class="home-heading-side"><span class="home-state-badge ' + esc(trend.status) + '">' + esc(trend.label) + '</span><span class="home-week">' + esc(dFmt(from, {day:'numeric', month:'short'})) + ' — hoy</span></div></div>' +
     '<p class="home-message">' + (week.length
@@ -3161,8 +3176,8 @@ function homeDashboard(){
     '<div class="home-focus-card">' +
       '<div class="home-focus-copy">' +
         '<span class="home-eyebrow">Qué te está diciendo la app</span>' +
-        '<strong>' + (week.length ? 'Tu próximo paso es claro' : 'Empieza con la primera sesión') + '</strong>' +
-        '<small>' + (week.length ? 'La recomendación cambia según tu esfuerzo, el rango de reps y el objetivo del mes.' : 'Registra una serie y la app te dirá si hoy conviene subir peso o sumar reps.') + '</small>' +
+        '<strong>' + esc(focusTitle) + '</strong>' +
+        '<small>' + esc(focusMessage) + '</small>' +
       '</div>' +
       '<div class="home-focus-actions">' +
         '<span class="home-mini-chip ' + esc(trend.status) + '">' + esc(trend.label) + '</span>' +
@@ -3389,6 +3404,7 @@ function routineEditor(){
     routineItemPlanSummary:routineItemPlanSummary,
     weightInput:weightInput,
     effInputVal:effInputVal,
+    weightSettingHelpHtml:weightSettingHelpHtml,
     exName:exName,
     weightUnitLabel:weightUnitLabel,
     exerciseLoadStep:exerciseLoadStep,
@@ -3640,7 +3656,7 @@ function exDetail(ex){
   }).join('');
   var f = function(key, label, val, step){
     var weightSetting=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(key);
-    return '<div class="field"><label class="lab" for="cfg-' + key + '">' + label + '</label><input id="cfg-' + key + '" class="txt" inputmode="decimal" data-cfg="' + key + '" data-id="' + esc(ex.id) + '" value="' + esc(weightSetting?weightInput(val):String(val).replace('.', ',')) + '"></div>';
+    return '<div class="field"><label class="lab" for="cfg-' + key + '">' + label + '</label><input id="cfg-' + key + '" class="txt" inputmode="decimal" data-cfg="' + key + '" data-id="' + esc(ex.id) + '" value="' + esc(weightSetting?weightInput(val):String(val).replace('.', ',')) + '">' + weightSettingHelpHtml(key) + '</div>';
   };
   var muscleSummaryText = exerciseMuscleSummary(ex);
   return '<div class="list" style="gap:14px"><div><p class="sec-title" style="margin-bottom:6px">Récords personales</p>' + recordHtml + '</div><div><p class="sec-title" style="margin-bottom:6px">Progreso</p>' + chartControls + chartSvg(pts,S.progressMetric==='volume'?weightUnitLabel()+'·reps':weightUnitLabel()) +

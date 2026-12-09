@@ -51,7 +51,7 @@
       var warmCfg=helpers.warmupSettings(item);
       var field=function(key,label,value){
         var weightSetting=['inc','loadStep','warmupStep','maxProgressIncrease'].includes(key);
-        return '<div class="field"><label class="lab" for="it-'+key+'-'+index+'">'+label+'</label><input id="it-'+key+'-'+index+'" class="txt" inputmode="decimal" data-it="'+key+'" data-i="'+index+'" value="'+helpers.esc(weightSetting?helpers.weightInput(value):String(value).replace('.',','))+'"></div>';
+        return '<div class="field"><label class="lab" for="it-'+key+'-'+index+'">'+label+'</label><input id="it-'+key+'-'+index+'" class="txt" inputmode="decimal" data-it="'+key+'" data-i="'+index+'" value="'+helpers.esc(weightSetting?helpers.weightInput(value):String(value).replace('.',','))+'">'+(weightSetting&&helpers.weightSettingHelpHtml?helpers.weightSettingHelpHtml(key):'')+'</div>';
       };
       output+='<details class="card routine-editor-item" name="routine-editor-items" data-ex-id="'+helpers.esc(item.exId)+'"'+(item.exId===openItemExId?' open':'')+'><summary class="card-head routine-editor-summary" data-act="routine-item-toggle" data-ex-id="'+helpers.esc(item.exId)+'"><div class="routine-editor-title"><span class="routine-item-index">'+String(index+1).padStart(2,'0')+'</span><h3>'+helpers.esc(helpers.exName(item.exId))+'</h3></div><span class="routine-editor-summary-meta">'+helpers.esc(helpers.routineItemPlanSummary(item))+'</span><span class="routine-editor-chevron" aria-hidden="true">⌄</span></summary>'+
         '<div class="routine-editor-item-content"><div class="it-tools">'+

@@ -11,6 +11,7 @@ test('registra y termina un entrenamiento desde el flujo móvil',async({page})=>
   const start=page.locator('[data-home-start]');
   await expect(start).toBeVisible();
   await expect(start).toContainText('Empezar primer entreno');
+  await expect(page.locator('.home-focus-copy strong')).toHaveText('Registra tu siguiente entreno');
   const startPosition=await start.evaluate(element=>element.getBoundingClientRect().top);
   const statsPosition=await page.locator('.weekly-stats').evaluate(element=>element.getBoundingClientRect().top);
   expect(startPosition).toBeLessThan(statsPosition);
@@ -261,11 +262,25 @@ test('muestra la recomendación de progresión del ejercicio guardado',async({pa
   await page.getByRole('button',{name:'Terminar serie'}).first().click();
   await page.getByRole('button',{name:'Terminar entreno'}).click();
   await expect(page.getByRole('heading',{name:'Resumen del entreno'})).toBeVisible();
+  await page.locator('.tab[data-tab="hoy"]').click();
+  await expect(page.locator('.home-focus-copy small')).toContainText('no hay una semana anterior comparable');
   await page.locator('.tab[data-tab="rutinas"]').click();
+  await page.setViewportSize({width:1280,height:900});
   await page.locator('[data-act="library-section"][data-section="ejercicios"]').click();
   await page.locator('[data-act="toggle-ex"]').filter({hasText:'Press banca'}).click();
-  await expect(page.locator('.exercise-progress-card').filter({hasText:'Press banca'})).toContainText('Próximo:');
-  await expect(page.locator('.exercise-progress-card').filter({hasText:'Press banca'})).toContainText('Sumar reps');
+  const exercise=page.locator('.exercise-progress-card').filter({hasText:'Press banca'});
+  await expect(exercise).toContainText('Próximo:');
+  await expect(exercise).toContainText('Sumar reps');
+  await expect(exercise.locator('.weight-setting-help')).toHaveCount(4);
+  const firstHelp=exercise.locator('.weight-setting-help').first();
+  await firstHelp.locator('summary').click();
+  await expect(firstHelp).toHaveAttribute('open','');
+  await expect(firstHelp).toContainText('Cuánto quieres aumentar al cumplir el objetivo');
+  const planLayout=await exercise.locator('.set-plan-editor').evaluate(element=>{
+    const plan=element.getBoundingClientRect(),fields=element.parentElement.getBoundingClientRect();
+    return {planWidth:plan.width,fieldsWidth:fields.width};
+  });
+  expect(Math.abs(planLayout.planWidth-planLayout.fieldsWidth)).toBeLessThan(2);
 });
 
 test('crea y abre una rutina desde la biblioteca',async({page})=>{
@@ -321,7 +336,7 @@ test('mantiene abierto el ejercicio de rutina que se está ajustando',async({pag
   await expect(first).toHaveAttribute('open','');
   await expect(second).not.toHaveAttribute('open','');
 
-  await second.locator('summary').click();
+  await second.locator('summary.routine-editor-summary').click();
   await expect(second).toHaveAttribute('open','');
   await expect(first).not.toHaveAttribute('open','');
   await page.locator('[data-it="inc"][data-i="1"]').fill('5');

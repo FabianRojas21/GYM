@@ -14,6 +14,7 @@ const helpers={
   routineExerciseHistory:()=> 'Último registro: 2026-11-01 · 3 series efectivas',
   routineItemPlanSummary:item=>item.specialSets&&item.specialSets.includes('backoff')?'3 normales · 1 Back-off':'2 series',
   warmupSettings:()=>({warmupMode:'auto',warmupStep:2.5,warmupPercents:[50]}),
+  weightSettingHelpHtml:key=>'<details class="weight-setting-help"><summary>¿Qué significa?</summary><p>'+key+'</p></details>',
   setPlanEditorHtml:()=>'<fieldset data-plan-field="repsMin">Secuencia editable</fieldset>',
   weightInput:value=>String(value),
   effInputVal:value=>String(value),
@@ -61,6 +62,9 @@ test('routine editor renders the existing exercise controls and actions',()=>{
   assert.match(html,/data-it="warmupMode"/);
   assert.match(html,/data-it="progressionMode"/);
   assert.match(html,/data-it="maxProgressIncrease"/);
+  assert.equal((html.match(/class="weight-setting-help"/g)||[]).length,4);
+  assert.match(html,/¿Qué significa\?/);
+  assert.match(html,/warmupStep/);
   assert.match(html,/data-plan-field="repsMin"/);
   assert.match(html,/Secuencia editable/);
   assert.match(html,/Peso primero: subir al cumplir el mínimo de reps/);
