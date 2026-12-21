@@ -76,3 +76,30 @@ test('mantiene el foco al cambiar reglas numéricas dentro del editor de rutina 
   await expect(availableLoad).toBeFocused();
   expect(await page.evaluate(()=>window.routineLoadInput.isConnected)).toBe(true);
 });
+
+test('mantiene el foco y el valor al reducir el alto desde Yo en móvil',async({page})=>{
+  await page.route('https://www.gstatic.com/**',route=>route.abort());
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://fonts.gstatic.com/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('[data-home-start]').click();
+  await page.getByLabel('Añadir ejercicio').fill('Press banca');
+  await page.locator('[data-act="pick"][data-lib="Press banca"]').click();
+  await page.locator('.tab[data-tab="yo"]').click();
+  await page.locator('[data-act="profile-section"][data-section="ejercicios"]').click();
+  await page.locator('[data-act="profile-open-exercise"]').filter({hasText:'Press banca'}).click();
+
+  const exercise=page.locator('.exercise-detail-page');
+  await exercise.locator('.exercise-advanced-settings > summary').first().tap();
+  const increment=exercise.locator('#cfg-inc');
+  await increment.tap();
+  await increment.press('Control+A');
+  await increment.pressSequentially('3');
+  await expect(increment).toBeFocused();
+  await expect(increment).toHaveValue('3');
+
+  await page.setViewportSize({width:390,height:500});
+  await page.waitForTimeout(300);
+  await expect(increment).toBeFocused();
+  await expect(increment).toHaveValue('3');
+});

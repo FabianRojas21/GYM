@@ -6293,7 +6293,17 @@ setInterval(updateWorkoutClock, 1000);
 setInterval(updateRestTimer, 250);
 setInterval(createAutoBackup, 6*60*60*1000);
 setInterval(anomalyWarnings, 30000);
-var rz; window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ if(S.ready && S.tab === 'ejercicios' && S.openEx) render(); }, 200); });
+var rz, rzWidth = window.innerWidth;
+window.addEventListener('resize', function(){
+  clearTimeout(rz);
+  rz = setTimeout(function(){
+    if(window.innerWidth === rzWidth) return;
+    rzWidth = window.innerWidth;
+    var active = document.activeElement;
+    if(active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
+    if(S.ready && S.tab === 'ejercicios' && S.openEx) render();
+  }, 200);
+});
 
 render();
 Store.init();
