@@ -220,10 +220,10 @@ test('inicia con ejercicios compactos y avanza al siguiente bloque',async({page}
       collapsedGap:getComputedStyle(second).marginTop
     };
   });
-  expect(mobileSpacing).toEqual({headPadding:'0px',collapsedGap:'-4px'});
+  expect(mobileSpacing).toEqual({headPadding:'0px',collapsedGap:'-8px'});
   await page.locator('.workout-card[data-ei="0"] .workout-card-toggle').click();
   await expect(page.locator('.workout-card[data-ei="0"]')).not.toHaveClass(/is-collapsed/);
-  await expect.poll(()=>secondCard.evaluate(element=>getComputedStyle(element).marginTop)).toBe('2px');
+  await expect.poll(()=>secondCard.evaluate(element=>getComputedStyle(element).marginTop)).toBe('8px');
 
   const firstSet=page.locator('.workout-card[data-ei="0"] .set[data-ri="0"]');
   await firstSet.locator('[data-f="w"]').fill('40');
@@ -237,7 +237,7 @@ test('inicia con ejercicios compactos y avanza al siguiente bloque',async({page}
   }
   await expect(page.locator('.workout-card[data-ei="0"]')).toHaveClass(/is-collapsed/);
   await expect(page.locator('.workout-card[data-ei="1"]')).not.toHaveClass(/is-collapsed/);
-  await expect.poll(()=>secondCard.evaluate(element=>getComputedStyle(element).marginTop)).toBe('6px');
+  await expect.poll(()=>secondCard.evaluate(element=>getComputedStyle(element).marginTop)).toBe('8px');
 });
 
 test('mantiene la pantalla activa o comunica la limitación del navegador',async({page})=>{

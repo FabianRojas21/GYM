@@ -1510,12 +1510,12 @@ test('la interfaz de entrenamiento e historial expone ayudas rápidas y filtros'
   assert.match(app,/<label class="set-input"><span>Reps<\/span>/);
   assert.match(app,/<label class="set-type-label"><span>Tipo de serie<\/span>/);
   assert.match(styles,/.set-input>span/);
-  assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.set-fields\{gap:7px\}/);
-  assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.set \.in\{height:50px;font-size:21px\}/);
+  assert.match(styles,/\.set-fields\{[^}]*gap:var\(--space-1\)/);
+  assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.set \.in\{height:50px;font-size:var\(--text-lg\)\}/);
   assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.set>\.icon\{width:40px;height:44px\}/);
   assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.set-finish,\.set-finish-done\{min-height:48px\}/);
   assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.set-unilateral \.side-label\{grid-column:1\/-1/);
-  assert.match(styles,/@media \(max-width:520px\)\{[\s\S]*?\.workout-screen \.set \.set-fields \.set-input \.in\{height:50px;font-size:21px\}/);
+  assert.match(styles,/@media \(max-width:520px\)\{[\s\S]*?\.workout-screen \.set \.set-fields \.set-input \.in\{height:50px;font-size:var\(--text-lg\)\}/);
   assert.match(styles,/@media \(max-width:380px\)\{[\s\S]*?\.set:not\(\.set-unilateral\) \.set-fields\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(styles,/@media \(max-width:380px\)\{[\s\S]*?\.set-unilateral \.side-inputs>\.set-input:first-of-type\{grid-column:1\/-1\}/);
   assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.history-actions \.btn\{min-width:0;min-height:48px/);
@@ -1534,6 +1534,11 @@ test('la interfaz de entrenamiento e historial expone ayudas rápidas y filtros'
   assert.match(exerciseList,/class="detail-page exercise-detail-page"/);
   assert.match(exerciseList,/Ver progreso y editar reglas/);
   assert.match(styles,/\.exercise-expand-icon\{[^}]*transition:transform/);
+  assert.deepEqual(Array.from(styles.matchAll(/--text-(?:xs|base|lg|xl):([^;]+);/g),match=>match[1]),['13px','16px','24px','48px']);
+  assert.doesNotMatch(styles,/(?<![-\w])font(?:-size)?\s*:[^;}]*\d+(?:\.\d+)?(?:px|rem)/);
+  assert.match(styles,/body::before\{[\s\S]*?position:fixed;inset:0;z-index:-1/);
+  assert.match(styles,/backdrop-filter:blur\(16px\)/);
+  assert.match(styles,/\.rest-timer strong\{font-size:var\(--text-xl\)/);
   assert.match(styles,/@media \(max-width:520px\)[\s\S]*?\.history-actions\{display:grid/);
   assert.match(app,/case 'finish-set':[\s\S]*?startRest\(finishRestSeconds, finishRow\.restToken\)/);
   assert.match(app,/set-finish-done/);
@@ -1992,8 +1997,8 @@ test('la interfaz prioriza el siguiente paso y compacta controles secundarios', 
   assert.match(routineViews,/item\.exId===openItemExId\?' open':''/);
   assert.match(routineViews,/routine-editor-summary-meta/);
   assert.match(styles,/\.routine-editor-item>summary/);
-  assert.match(styles,/\.workout-overview\{gap:7px;padding:8px 10px\}/);
-  assert.match(styles,/\.workout-overview-stats strong\{font-size:16px\}/);
+  assert.match(styles,/\.workout-overview\{gap:var\(--space-1\);padding:var\(--space-1\) var\(--space-1\)/);
+  assert.match(styles,/\.workout-overview-stats strong\{font-size:var\(--text-base\)\}/);
   assert.match(styles,/\.workout-card-toggle\{min-height:42px\}/);
   assert.match(styles,/\.set \.in\{height:48px/);
 });
